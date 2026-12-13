@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// BurgerBoss design tokens (PRD section 5).
+/// eazyAccounting design tokens (PRD section 5).
 abstract final class BBColors {
   static const charcoal = Color(0xFF171717); // primary
   static const orange = Color(0xFFF97316); // secondary / accent
@@ -22,7 +22,7 @@ abstract final class Breakpoints {
   static const expanded = 1024.0;
 }
 
-ThemeData buildBurgerBossTheme() {
+ThemeData buildEazyAccountingTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: BBColors.orange,
     primary: BBColors.charcoal,

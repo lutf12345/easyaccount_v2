@@ -1,4 +1,4 @@
--- BurgerBoss: businesses, members, roles and permissions.
+-- eazyAccounting: businesses, members, roles and permissions.
 -- docs/PLAN.md sections 3 and 4.1.
 --
 -- Every business table carries business_id and has RLS enabled. Policies use

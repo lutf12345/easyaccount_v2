@@ -55,7 +55,7 @@ class DemoAuthRepository implements AuthRepository {
 
   static const demoBusiness = Business(
     id: '00000000-0000-4000-8000-000000000001',
-    name: 'BurgerBoss Demo, Shah Alam',
+    name: 'eazyAccounting Demo, Shah Alam',
   );
 
   final Business business;
@@ -71,7 +71,7 @@ class DemoAuthRepository implements AuthRepository {
           user: const AppUser(
             id: '00000000-0000-4000-8000-0000000000a1',
             fullName: 'Aisyah Rahman',
-            email: 'owner@burgerboss.test',
+            email: 'owner@eazyaccounting.test',
           ),
         ),
         AppSession(
@@ -80,7 +80,7 @@ class DemoAuthRepository implements AuthRepository {
           user: const AppUser(
             id: '00000000-0000-4000-8000-0000000000a2',
             fullName: 'Daniel Lim',
-            email: 'manager@burgerboss.test',
+            email: 'manager@eazyaccounting.test',
           ),
         ),
         AppSession(
@@ -89,7 +89,7 @@ class DemoAuthRepository implements AuthRepository {
           user: const AppUser(
             id: '00000000-0000-4000-8000-0000000000a3',
             fullName: 'Priya Nair',
-            email: 'cashier@burgerboss.test',
+            email: 'cashier@eazyaccounting.test',
           ),
         ),
       ];

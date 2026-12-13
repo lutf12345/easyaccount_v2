@@ -25,7 +25,7 @@ class AppShell extends ConsumerWidget {
         appDestinations.where((d) => d.visibleWith(granted)).toList();
     final index = visible.indexWhere((d) => location.startsWith(d.path));
     final current = index < 0 ? null : visible[index];
-    final title = current?.label ?? 'BurgerBoss';
+    final title = current?.label ?? 'eazyAccounting';
 
     final width = MediaQuery.sizeOf(context).width;
     if (width < Breakpoints.compact) {
@@ -191,7 +191,7 @@ class _Brand extends StatelessWidget {
           if (extended) ...[
             const SizedBox(width: 8),
             const Text(
-              'BurgerBoss',
+              'eazyAccounting',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 20,

@@ -12,7 +12,7 @@ Future<void> pumpAt(WidgetTester tester, Size size) async {
     overrides: [
       clockProvider.overrideWithValue(() => DateTime(2026, 12, 13, 12)),
     ],
-    child: const BurgerBossApp(),
+    child: const EazyAccountingApp(),
   ));
   await tester.pumpAndSettle();
 }
@@ -36,7 +36,7 @@ void main() {
     await signInAs(tester, 'Owner');
 
     expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.text('BurgerBoss'), findsOneWidget);
+    expect(find.text('eazyAccounting'), findsOneWidget);
     for (final label in [
       'Sales', 'Products', 'Inventory', 'Expenses', 'Accounting',
       'Employees', 'Suppliers', 'Reports', 'Settings',
@@ -79,7 +79,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Accounting'));
     await tester.pumpAndSettle();
-    expect(find.text('Accounting is not built yet'), findsOneWidget);
+    expect(find.text('Statement of profit or loss'), findsOneWidget);
   });
 
   testWidgets('tablet shows a collapsed rail without the brand name',
@@ -87,7 +87,7 @@ void main() {
     await pumpAt(tester, const Size(800, 1000));
     await signInAs(tester, 'Owner');
     expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.text('BurgerBoss'), findsNothing);
+    expect(find.text('eazyAccounting'), findsNothing);
   });
 
   testWidgets('owner removes a manager permission and the manager loses it',

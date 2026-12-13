@@ -10,7 +10,7 @@ import 'phase2_screens_test.dart' show pumpApp, signInAs, signOut, openSection, 
 
 /// End-to-end flows of Phase 3 through the real screens, on demo data.
 ProviderContainer containerOf(WidgetTester tester) =>
-    ProviderScope.containerOf(tester.element(find.byType(BurgerBossApp)));
+    ProviderScope.containerOf(tester.element(find.byType(EazyAccountingApp)));
 
 Future<Ingredient> ingredientNamed(WidgetTester tester, String name) async {
   final list = await containerOf(tester).read(inventoryServiceProvider).ingredients();

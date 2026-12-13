@@ -40,7 +40,7 @@ const _g = BaseUnit.g;
 const _ml = BaseUnit.ml;
 const _pcs = BaseUnit.pcs;
 
-/// Demo stock for BurgerBoss, Shah Alam: what a small smash-burger shop
+/// Demo stock for eazyAccounting, Shah Alam: what a small smash-burger shop
 /// keeps on hand, at typical Klang Valley supplier prices in 2026.
 /// Unit costs are per base unit (per piece, gram or millilitre).
 final _items = <_Item>[

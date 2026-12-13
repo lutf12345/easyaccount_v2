@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/auth/auth_providers.dart';
 import '../core/auth/permissions.dart';
 import '../core/ui/state_views.dart';
+import '../features/accounting/presentation/accounting_page.dart';
 import '../features/auth/presentation/login_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/expenses/presentation/expenses_page.dart';
@@ -23,6 +24,7 @@ final _builtPages = <String, Widget Function()>{
   '/sales': () => const SalesPage(),
   '/products': () => const ProductsPage(),
   '/inventory': () => const InventoryPage(),
+  '/accounting': () => const AccountingPage(),
   '/expenses': () => const ExpensesPage(),
   '/settings': () => const SettingsPage(),
 };

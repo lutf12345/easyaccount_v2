@@ -16,6 +16,7 @@ enum JournalSource {
   manual,
   opening,
   reversal,
+  closing,
 }
 
 class JournalLineInput {

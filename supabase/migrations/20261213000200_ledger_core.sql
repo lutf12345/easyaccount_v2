@@ -1,4 +1,4 @@
--- BurgerBoss: chart of accounts and general ledger.
+-- eazyAccounting: chart of accounts and general ledger.
 -- docs/PLAN.md sections 4.7, 5 and 6.
 --
 -- Rules enforced here, not just in the app:

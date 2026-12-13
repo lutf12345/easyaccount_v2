@@ -1,4 +1,4 @@
--- BurgerBoss: signing up a business, default chart of accounts, staff invites.
+-- eazyAccounting: signing up a business, default chart of accounts, staff invites.
 -- docs/PLAN.md sections 3, 5 and Phase 1.
 
 -- Default chart of accounts. GENERATED rows: edit

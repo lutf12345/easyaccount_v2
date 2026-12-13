@@ -12,9 +12,9 @@ select plan(24);
 -- Fixtures: two businesses, each with an owner; business A has a cashier.
 -- ---------------------------------------------------------------------------
 insert into auth.users (id, email, aud, role) values
-  ('11111111-1111-4111-8111-111111111111', 'owner.a@burgerboss.test',   'authenticated', 'authenticated'),
-  ('22222222-2222-4222-8222-222222222222', 'owner.b@burgerboss.test',   'authenticated', 'authenticated'),
-  ('33333333-3333-4333-8333-333333333333', 'cashier.a@burgerboss.test', 'authenticated', 'authenticated');
+  ('11111111-1111-4111-8111-111111111111', 'owner.a@eazyaccounting.test',   'authenticated', 'authenticated'),
+  ('22222222-2222-4222-8222-222222222222', 'owner.b@eazyaccounting.test',   'authenticated', 'authenticated'),
+  ('33333333-3333-4333-8333-333333333333', 'cashier.a@eazyaccounting.test', 'authenticated', 'authenticated');
 
 create function pg_temp.act_as(p_user uuid, p_email text) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -22,22 +22,22 @@ create function pg_temp.act_as(p_user uuid, p_email text) returns void language 
                     json_build_object('sub', p_user, 'email', p_email, 'role', 'authenticated')::text, true);
 $$;
 
-select pg_temp.act_as('11111111-1111-4111-8111-111111111111', 'owner.a@burgerboss.test');
+select pg_temp.act_as('11111111-1111-4111-8111-111111111111', 'owner.a@eazyaccounting.test');
 create temp table ids as select public.create_business('Burger A', 'Owner A') as business_a;
 grant select on ids to authenticated;
 
-select pg_temp.act_as('22222222-2222-4222-8222-222222222222', 'owner.b@burgerboss.test');
+select pg_temp.act_as('22222222-2222-4222-8222-222222222222', 'owner.b@eazyaccounting.test');
 create temp table ids_b as select public.create_business('Burger B', 'Owner B') as business_b;
 grant select on ids_b to authenticated;
 
 -- Owner A invites the cashier; the cashier accepts.
-select pg_temp.act_as('11111111-1111-4111-8111-111111111111', 'owner.a@burgerboss.test');
+select pg_temp.act_as('11111111-1111-4111-8111-111111111111', 'owner.a@eazyaccounting.test');
 create temp table invite as
   select public.invite_member((select business_a from ids),
-                              'cashier.a@burgerboss.test', 'cashier') as token;
+                              'cashier.a@eazyaccounting.test', 'cashier') as token;
 grant select on invite to authenticated;
 
-select pg_temp.act_as('33333333-3333-4333-8333-333333333333', 'cashier.a@burgerboss.test');
+select pg_temp.act_as('33333333-3333-4333-8333-333333333333', 'cashier.a@eazyaccounting.test');
 select is(public.accept_invitation((select token from invite)),
           (select business_a from ids),
           'cashier accepts the invitation into business A');
@@ -45,7 +45,7 @@ select is(public.accept_invitation((select token from invite)),
 -- ---------------------------------------------------------------------------
 -- Sign-up seeds the business
 -- ---------------------------------------------------------------------------
-select pg_temp.act_as('11111111-1111-4111-8111-111111111111', 'owner.a@burgerboss.test');
+select pg_temp.act_as('11111111-1111-4111-8111-111111111111', 'owner.a@eazyaccounting.test');
 select is((select count(*)::int from public.accounts where business_id = (select business_a from ids)),
           74, 'default chart of accounts is seeded');
 select is((select count(*)::int from public.branches where business_id = (select business_a from ids) and is_default),
@@ -144,7 +144,7 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 -- Cashier permissions
 -- ---------------------------------------------------------------------------
-select pg_temp.act_as('33333333-3333-4333-8333-333333333333', 'cashier.a@burgerboss.test');
+select pg_temp.act_as('33333333-3333-4333-8333-333333333333', 'cashier.a@eazyaccounting.test');
 select is((select count(*)::int from public.journal_entries), 0, 'cashier cannot read the journal');
 select throws_ok(
   format($q$select public.post_manual_journal(%L, current_date, 'x', '[]'::jsonb, 'c-1')$q$,
@@ -156,7 +156,7 @@ select throws_ok(
   '42501', null, 'cashier cannot read balances');
 
 -- Audit log
-select pg_temp.act_as('11111111-1111-4111-8111-111111111111', 'owner.a@burgerboss.test');
+select pg_temp.act_as('11111111-1111-4111-8111-111111111111', 'owner.a@eazyaccounting.test');
 select ok((select count(*) from public.audit_logs where table_name = 'journal_entries') >= 2,
           'journal postings are audited');
 

@@ -1,7 +1,7 @@
 import '../../../core/money/money.dart';
 import '../domain/product.dart';
 
-/// Demo menu for BurgerBoss, Shah Alam. Prices are typical for a
+/// Demo menu for eazyAccounting, Shah Alam. Prices are typical for a
 /// Klang Valley smash-burger shop in 2026. Demo mode only.
 const _menu = <(String category, String revenueCode, List<(String, String, String, String?)>)>[
   ('Beef Burgers', '4000', [
