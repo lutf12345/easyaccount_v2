@@ -9,6 +9,8 @@ enum LedgerErrorCode {
   notFound,
   alreadyReversed,
   notReversible,
+  notAuthorised,
+  duplicate,
 }
 
 class LedgerException implements Exception {
@@ -85,6 +87,18 @@ abstract interface class LedgerRepository {
   Future<List<Account>> accounts();
 
   Future<Account> accountByCode(String code);
+
+  /// Adds an account to the chart. Type and normal side follow [subtype].
+  Future<Account> addAccount({
+    required String code,
+    required String name,
+    required AccountSubtype subtype,
+    required CashFlowCategory cashFlowCategory,
+    required String actorId,
+  });
+
+  /// Renames or (de)activates an account. Code and type never change.
+  Future<Account> updateAccount(String id, {String? name, bool? isActive, required String actorId});
 
   /// Posts a balanced entry. Calling again with the same [idempotencyKey]
   /// returns the original entry and posts nothing.

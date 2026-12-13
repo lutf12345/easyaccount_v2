@@ -11,7 +11,7 @@ Future<void> pumpApp(WidgetTester tester, {Size size = const Size(1400, 1000)}) 
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     overrides: [clockProvider.overrideWithValue(() => DateTime(2026, 12, 13, 12))],
-    child: const BurgerBossApp(),
+    child: const EazyAccountingApp(),
   ));
   await tester.pumpAndSettle();
 }

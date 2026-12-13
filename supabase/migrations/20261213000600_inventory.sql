@@ -1,4 +1,4 @@
--- BurgerBoss Phase 3: ingredients, stock movements, recipes and stock costing.
+-- eazyAccounting Phase 3: ingredients, stock movements, recipes and stock costing.
 -- docs/superpowers/specs/2026-12-13-phase-3-design.md
 --
 -- Mirrors lib/features/inventory/application/inventory_service.dart and the

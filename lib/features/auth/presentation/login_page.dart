@@ -43,7 +43,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               children: [
                 const Icon(Icons.lunch_dining, size: 56, color: BBColors.orange),
                 const SizedBox(height: 8),
-                Text('BurgerBoss',
+                Text('eazyAccounting',
                     textAlign: TextAlign.center,
                     style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 24),

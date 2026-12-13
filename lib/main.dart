@@ -16,7 +16,7 @@ Future<void> main() async {
     );
   }
 
-  runApp(const ProviderScope(child: BurgerBossApp()));
+  runApp(const ProviderScope(child: EazyAccountingApp()));
 }
 
 /// Shortcut to the Supabase client. Only use after a successful init.

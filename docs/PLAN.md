@@ -1,8 +1,8 @@
-# BurgerBoss: Development Plan
+# eazyAccounting: Development Plan
 
 Status: draft for review, 13 Dec 2026. No code has been written against this plan yet.
 
-This plan turns the BurgerBoss PRD into an incremental build for the existing project. It covers what exists today, the architecture, the database schema, the chart of accounts, how sales, inventory and accounting post together, the phased roadmap, and the testing strategy. Open questions for the owner are collected in section 12.
+This plan turns the eazyAccounting PRD into an incremental build for the existing project. It covers what exists today, the architecture, the database schema, the chart of accounts, how sales, inventory and accounting post together, the phased roadmap, and the testing strategy. Open questions for the owner are collected in section 12.
 
 ---
 
@@ -22,12 +22,12 @@ Inspected `C:\Users\HP\Documents\eazy-accounting`:
 | Backend | No `supabase/` folder yet: no migrations, functions, or seed |
 | Git | Repo on `master`, nothing committed yet |
 
-So this is a clean scaffold. The PRD says to follow the existing stack, so BurgerBoss is planned as **Flutter + Supabase**, not the PRD's suggested Next.js stack. The PRD's ideas map across directly:
+So this is a clean scaffold. The PRD says to follow the existing stack, so eazyAccounting is planned as **Flutter + Supabase**, not the PRD's suggested Next.js stack. The PRD's ideas map across directly:
 
-| PRD suggestion | BurgerBoss equivalent |
+| PRD suggestion | eazyAccounting equivalent |
 |---|---|
 | Next.js + TypeScript | Flutter (Dart), one codebase for Android phone/tablet, Windows, and optionally web |
-| Tailwind + component library | Material 3 theme with BurgerBoss tokens and a shared widget library in `lib/core/ui/` |
+| Tailwind + component library | Material 3 theme with eazyAccounting tokens and a shared widget library in `lib/core/ui/` |
 | Server functions / API | Postgres functions (RPC) for all writes that touch money or stock; Supabase Edge Functions for AI and anything needing secrets |
 | PostgreSQL + Prisma/Drizzle | Supabase Postgres, schema managed by SQL migrations (Supabase CLI) |
 | Session auth | Supabase Auth (bcrypt password hashing, JWT sessions with refresh) |
@@ -509,7 +509,7 @@ Each phase ends with a working, tested slice: UI, RPC, RLS, validation, tests, a
 - Ledger core: `accounts` seeded from section 5, `journal_entries`, lines, balance and immutability triggers, `post_journal()` internal helper, `accounting_periods`.
 - Audit log trigger.
 - Dashboard skeleton wired to a `dashboard_summary()` RPC (returns zeros on a new business, real numbers as data arrives).
-- Seed script for a demo business ("BurgerBoss Demo, Shah Alam") with 3 users, one per role.
+- Seed script for a demo business ("eazyAccounting Demo, Shah Alam") with 3 users, one per role.
 
 **Done when:** pgTAP proves a user of business A cannot read or write business B's rows for every table; an unbalanced journal cannot be posted; posted lines cannot be edited.
 
@@ -585,7 +585,7 @@ Acceptance criteria from the PRD map to tests as follows: secure login and permi
 Defaults in brackets are what the plan assumes if no answer is given.
 
 1. **Platforms.** The PRD says responsive web; the project targets Android and Windows. Add Flutter web as well? [Build Android + Windows first, keep layouts responsive, add web in Phase 6 if wanted.]
-2. **Name.** Rename the Flutter package and app title from `eazy_accounting` / "Eazy Accounting" to BurgerBoss? [Rename display name to BurgerBoss in Phase 0; keep the package id unless you want it changed, since changing the Android application id later is disruptive.]
+2. **Name.** Decided 2026-12-13: the app is called eazyAccounting (display name). The Dart package stays `eazy_accounting`.
 3. **SST.** Is the business SST-registered, and are menu prices tax-inclusive or exclusive? [Tax off by default; configurable rate and inclusive/exclusive in Settings. The rate is not hardcoded; confirm the current F&B service tax rate with your accountant when enabling it.]
 4. **Negative stock.** When a sale needs more of an ingredient than the system thinks is on hand, warn or block? [Warn and allow, raise an alert; a kitchen should not stop serving because a count is off.]
 5. **Payroll statutory deductions.** Should EPF, SOCSO, EIS and PCB be calculated in-app? [Not in the MVP: payroll records gross pay, overtime and manual deduction lines; statutory tables can be configured later.]

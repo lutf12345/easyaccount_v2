@@ -1,4 +1,4 @@
-# BurgerBoss database (Supabase)
+# eazyAccounting database (Supabase)
 
 Everything that touches money or stock lives here as SQL: tables, Row Level
 Security, posting functions and their tests. See `docs/PLAN.md` sections 4–6.
@@ -27,6 +27,7 @@ runs in demo mode on in-memory data that follows the same rules.
 | `20261213000400_business_onboarding.sql` | `create_business` (sign-up), default chart seed (generated from Dart), `invite_member`, `accept_invitation`, `update_member` |
 | `20261213000500_products_sales_expenses.sql` | Phase 2: products and categories, `complete_sale`, `void_sale`, `refund_sale`, approval PINs (bcrypt, hidden table, lockout, one-use `request_approval` grants), expense categories, `submit_expense`, `approve_expense`, `reject_expense`, `reverse_expense`, RLS. Not run yet; no pgTAP tests for it yet |
 | `20261213000600_inventory.sql` | Phase 3: ingredients, weighted-average stock costing, batches, insert-only movements, versioned recipes, `opening_stock`, `stock_in`, `count_stock`, `record_waste`, `save_recipe`, `recipe_cost`; sale lines deduct their recipe by trigger and post cost of goods sold in the sale entry; voids return stock; `refund_sale` replaced to restock sealed items; `stock_alerts` and `stock_valuation` views; RLS. Not run yet; no pgTAP tests for it yet |
+| `20261213000700_accounting.sql` | Phase 4: account kind rules (type, side and code range follow the subtype; no deactivating an account with a balance), `post_opening_balances`, `lock_books_through`, `close_financial_year`, and the statements as report functions: `profit_and_loss`, `balance_sheet`, `equity_changes`, `cash_flow` (direct method), `general_ledger`. Not run yet; no pgTAP tests for it yet |
 
 `tests/001_tenancy_and_ledger.test.sql` covers cross-business isolation,
 cashier restrictions, balanced posting, idempotent retries, immutability,

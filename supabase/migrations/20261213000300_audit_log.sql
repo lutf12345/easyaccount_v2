@@ -1,4 +1,4 @@
--- BurgerBoss: append-only audit log. docs/PLAN.md section 4.9.
+-- eazyAccounting: append-only audit log. docs/PLAN.md section 4.9.
 
 create table public.audit_logs (
   id           bigint generated always as identity primary key,

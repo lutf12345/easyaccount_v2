@@ -1,4 +1,4 @@
-# BurgerBoss
+# eazyAccounting
 
 Burger restaurant management and accounting system (sales, inventory, expenses,
 double-entry accounting, reports). Currency: Malaysian Ringgit (RM).

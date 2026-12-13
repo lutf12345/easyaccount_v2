@@ -1,4 +1,4 @@
--- BurgerBoss Phase 2: products, POS sales (void, refund) and expenses.
+-- eazyAccounting Phase 2: products, POS sales (void, refund) and expenses.
 -- docs/superpowers/specs/2026-12-13-phase-2-design.md
 --
 -- Mirrors the demo-mode services in lib/features/{products,sales,expenses}.

@@ -51,6 +51,59 @@ class InMemoryLedgerRepository implements LedgerRepository {
   @override
   Future<Account> accountByCode(String code) async => accountByCodeSync(code);
 
+  @override
+  Future<Account> addAccount({
+    required String code,
+    required String name,
+    required AccountSubtype subtype,
+    required CashFlowCategory cashFlowCategory,
+    required String actorId,
+  }) async {
+    if (!RegExp(r'^[0-9]{4}$').hasMatch(code)) {
+      throw const LedgerException(LedgerErrorCode.invalidEntry, 'The code must be 4 digits.');
+    }
+    if (_accounts.values.any((a) => a.code == code)) {
+      throw LedgerException(LedgerErrorCode.duplicate, 'Code $code is already used.');
+    }
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed.length > 120) {
+      throw const LedgerException(LedgerErrorCode.invalidEntry, 'Give the account a name (up to 120 characters).');
+    }
+    final account = Account(
+      id: _uuid.v4(),
+      code: code,
+      name: trimmed,
+      type: subtype.type,
+      subtype: subtype,
+      normalBalance: subtype.normalBalance,
+      cashFlowCategory: cashFlowCategory,
+    );
+    _accounts[account.id] = account;
+    _audit.record('account.created', actorId: actorId, recordId: account.id, details: {'code': code, 'name': trimmed});
+    return account;
+  }
+
+  @override
+  Future<Account> updateAccount(String id, {String? name, bool? isActive, required String actorId}) async {
+    final account = _accounts[id];
+    if (account == null) throw const LedgerException(LedgerErrorCode.notFound, 'Account not found.');
+    final trimmed = name?.trim();
+    if (trimmed != null && (trimmed.isEmpty || trimmed.length > 120)) {
+      throw const LedgerException(LedgerErrorCode.invalidEntry, 'Give the account a name (up to 120 characters).');
+    }
+    if (isActive == false && account.isSystem) {
+      throw LedgerException(LedgerErrorCode.notAuthorised,
+          '${account.label} is used by the app; it can be renamed but not deactivated.');
+    }
+    final updated = account.copyWith(name: trimmed, isActive: isActive);
+    _accounts[id] = updated;
+    _audit.record('account.updated', actorId: actorId, recordId: id, details: {
+      'name': ?trimmed,
+      'is_active': ?isActive,
+    });
+    return updated;
+  }
+
   /// Synchronous lookup, for seeding demo data.
   Account accountByCodeSync(String code) {
     for (final a in _accounts.values) {
