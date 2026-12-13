@@ -20,6 +20,9 @@ import '../features/sales/application/sales_service.dart';
 import '../features/sales/data/demo_sales_seed.dart';
 import '../features/sales/data/in_memory_sales_repository.dart';
 import '../features/sales/domain/sale_calculator.dart';
+import '../features/suppliers/application/purchasing_service.dart';
+import '../features/customers/application/receivables_service.dart';
+import '../features/suppliers/data/demo_management.dart';
 
 /// Goes up by one whenever a sale, refund, void or expense changes the
 /// books. Lists and the dashboard watch it so they reload.
@@ -180,4 +183,28 @@ final demoDataProvider = FutureProvider<void>((ref) async {
       description: 'Replaced thermostat on fryer 2',
     ),
   );
+
+  await seedDemoManagement(
+    purchasing: ref.read(purchasingServiceProvider),
+    receivables: ref.read(receivablesServiceProvider),
+    inventory: ref.read(inventoryServiceProvider),
+    owner: owner,
+    manager: manager,
+    today: today,
+  );
 });
+
+final purchasingServiceProvider = Provider<PurchasingService>((ref) => PurchasingService(
+      ledger: ref.watch(ledgerRepositoryProvider),
+      inventory: ref.watch(inventoryServiceProvider),
+      policy: () => ref.read(permissionPolicyProvider),
+      clock: ref.watch(clockProvider),
+      onChanged: () => ref.read(dataRevisionProvider.notifier).bump(),
+    ));
+
+final receivablesServiceProvider = Provider<ReceivablesService>((ref) => ReceivablesService(
+      ledger: ref.watch(ledgerRepositoryProvider),
+      policy: () => ref.read(permissionPolicyProvider),
+      taxSettings: () => ref.read(taxSettingsProvider),
+      onChanged: () => ref.read(dataRevisionProvider.notifier).bump(),
+    ));

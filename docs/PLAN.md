@@ -133,7 +133,7 @@ docs/
 
 Roles live per business in `business_members.role` (`owner`, `manager`, `cashier`). Fine-grained permissions sit on top so the owner can configure what managers see.
 
-- `permissions`: fixed catalogue, e.g. `sales.create`, `sales.void`, `sales.refund`, `sales.view_all`, `expenses.create`, `expenses.approve`, `inventory.adjust`, `accounting.view`, `accounting.post_manual`, `reports.financial`, `reports.operational`, `employees.manage`, `payroll.manage`, `suppliers.manage`, `settings.manage`, `users.manage`.
+- `permissions`: fixed catalogue, e.g. `sales.create`, `sales.void`, `sales.refund`, `sales.view_all`, `expenses.create`, `expenses.approve`, `inventory.adjust`, `accounting.view`, `accounting.post_manual`, `reports.financial`, `reports.operational`, `suppliers.manage`, `settings.manage`, `users.manage`.
 - `role_permissions (business_id, role, permission)`: seeded with defaults when a business is created; the owner can toggle manager permissions in Settings. Owner always has everything.
 - SQL helpers used by RLS and RPCs: `is_member(business_id)`, `has_permission(business_id, perm)`, `current_role_in(business_id)`.
 
@@ -148,8 +148,6 @@ Default matrix:
 | Inventory movements | ✓ | ✓ | none |
 | Expenses | ✓ create/approve | create; approve if granted | none |
 | Accounting, financial reports | ✓ | if granted | none |
-| Employees, attendance | ✓ | ✓ | clock in/out self |
-| Payroll | ✓ | if granted | none |
 | Suppliers, POs | ✓ | ✓ | none |
 | Settings, users | ✓ | none | none |
 
@@ -230,7 +228,9 @@ Integrity rules, enforced in the database:
 
 Ledger reads come from a view `v_ledger` (lines joined to posted entries) and a function `account_balances(business_id, as_of_date)`. A materialised balance table can be added later if performance needs it.
 
-### 4.8 Employees and payroll
+### 4.8 Employees and payroll (out of scope)
+Dropped from the plan on 13 Dec 2026 to keep the app focused on accounting. The design below is kept for reference only.
+
 - `employees` (employee_no, full_name, phone, email, position, employment_status, date_joined, pay_type `monthly` | `hourly`, monthly_salary, hourly_rate, user_id (nullable link to a login), deleted_at)
 - `shifts` (employee_id, branch_id, starts_at, ends_at, role_note)
 - `attendance` (employee_id, shift_id, clock_in, clock_out, source `self` | `manager`, notes)
@@ -542,12 +542,13 @@ Each phase ends with a working, tested slice: UI, RPC, RLS, validation, tests, a
 
 **Done when:** for the seeded demo month, P&L net profit equals the equity movement on the balance sheet, the balance sheet balances, and cash flow closing cash equals the Cash + Bank ledger balance.
 
-### Phase 5: Management
-- Suppliers CRUD, supplier–ingredient links, price history.
-- Purchase orders, goods receipts (partial receiving), supplier invoices, payments, outstanding and ageing.
-- Employees CRUD, shifts and scheduling, attendance clock in/out, overtime, payroll runs with configurable rules, payroll posting.
+### Phase 5: Suppliers and customers (payables and receivables)
+- Suppliers CRUD, supplier–ingredient price history.
+- Purchase orders, goods receipts (partial receiving), supplier invoices (price differences posted to cost of goods sold), payments, outstanding and ageing.
+- Customers who buy on credit (catering, corporate orders): invoices with SST posted to Accounts Receivable, payments received, outstanding and ageing by days past due.
+- Out of scope (decided 13 Dec 2026): employee management, rostering, attendance and payroll. Wages are recorded as expenses or manual journals.
 
-**Done when:** PO → receipt → invoice → payment leaves AP at zero and stock and average cost correct; a payroll run posts the right salary and overtime figures for test employees.
+**Done when:** PO → receipt → invoice → payment leaves AP at zero and stock and average cost correct; a credit invoice → payment leaves AR at zero with revenue and SST posted correctly.
 
 ### Phase 6: Analytics and reports
 - All reports in section 8 with date filters, CSV, PDF and print.
@@ -588,7 +589,7 @@ Defaults in brackets are what the plan assumes if no answer is given.
 2. **Name.** Decided 2026-12-13: the app is called eazyAccounting (display name). The Dart package stays `eazy_accounting`.
 3. **SST.** Is the business SST-registered, and are menu prices tax-inclusive or exclusive? [Tax off by default; configurable rate and inclusive/exclusive in Settings. The rate is not hardcoded; confirm the current F&B service tax rate with your accountant when enabling it.]
 4. **Negative stock.** When a sale needs more of an ingredient than the system thinks is on hand, warn or block? [Warn and allow, raise an alert; a kitchen should not stop serving because a count is off.]
-5. **Payroll statutory deductions.** Should EPF, SOCSO, EIS and PCB be calculated in-app? [Not in the MVP: payroll records gross pay, overtime and manual deduction lines; statutory tables can be configured later.]
+5. **Payroll statutory deductions.** Should EPF, SOCSO, EIS and PCB be calculated in-app? [Decided: payroll is out of scope.]
 6. **Offline POS.** Must the POS keep selling when the internet drops? [Online-only in the MVP. Idempotency keys already make a later offline queue safe to add.]
 7. **E-invoicing.** Malaysia is phasing in LHDN e-invoicing (MyInvois). Is it in scope? [Out of scope for this plan; flag for after Phase 6 once your turnover band and timeline are confirmed.]
 8. **Supabase project.** One hosted project for production plus local Docker for development? [Yes; a second hosted "staging" project is optional.]

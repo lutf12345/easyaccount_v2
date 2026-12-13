@@ -39,7 +39,7 @@ void main() {
     expect(find.text('eazyAccounting'), findsOneWidget);
     for (final label in [
       'Sales', 'Products', 'Inventory', 'Expenses', 'Accounting',
-      'Employees', 'Suppliers', 'Reports', 'Settings',
+      'Suppliers', 'Customers', 'Reports', 'Settings',
     ]) {
       expect(find.text(label), findsWidgets, reason: label);
     }

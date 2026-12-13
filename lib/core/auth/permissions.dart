@@ -25,9 +25,8 @@ enum Permission {
   accountingPostManual('accounting.post_manual', 'Post manual journal entries'),
   reportsOperational('reports.operational', 'View operational reports'),
   reportsFinancial('reports.financial', 'View financial reports'),
-  employeesManage('employees.manage', 'Manage employees and attendance'),
-  payrollManage('payroll.manage', 'Run payroll'),
   suppliersManage('suppliers.manage', 'Manage suppliers and purchasing'),
+  customersManage('customers.manage', 'Invoice customers and record their payments'),
   settingsManage('settings.manage', 'Change business settings', ownerOnly: true),
   usersManage('users.manage', 'Manage users and permissions', ownerOnly: true);
 
@@ -52,8 +51,8 @@ const defaultRolePermissions = <Role, Set<Permission>>{
     Permission.inventoryManage,
     Permission.expensesCreate,
     Permission.reportsOperational,
-    Permission.employeesManage,
     Permission.suppliersManage,
+    Permission.customersManage,
   },
   Role.cashier: {
     Permission.salesCreate,
