@@ -7,6 +7,9 @@ import '../core/auth/permissions.dart';
 import '../core/ui/state_views.dart';
 import '../features/auth/presentation/login_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
+import '../features/expenses/presentation/expenses_page.dart';
+import '../features/products/presentation/products_page.dart';
+import '../features/sales/presentation/sales_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import 'app_shell.dart';
 import 'destinations.dart';
@@ -16,6 +19,9 @@ const loginPath = '/login';
 /// Pages that exist so far. Sections not listed show [NotBuiltYetPage].
 final _builtPages = <String, Widget Function()>{
   '/dashboard': () => const DashboardPage(),
+  '/sales': () => const SalesPage(),
+  '/products': () => const ProductsPage(),
+  '/expenses': () => const ExpensesPage(),
   '/settings': () => const SettingsPage(),
 };
 

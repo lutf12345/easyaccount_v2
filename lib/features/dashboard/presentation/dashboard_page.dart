@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/money/money.dart';
@@ -28,6 +29,8 @@ class DashboardPage extends ConsumerWidget {
           children: [
             const _SectionTitle('Today'),
             TileGrid(children: _periodTiles(s.today, 'Today\'s')),
+            const SizedBox(height: 12),
+            const _SalesActivitySection(),
             const SizedBox(height: 24),
             const _SectionTitle('This month'),
             TileGrid(children: [
@@ -62,9 +65,8 @@ class DashboardPage extends ConsumerWidget {
             ]),
             const SizedBox(height: 16),
             const Text(
-              'Figures come from the posted ledger. Orders, best sellers, '
-              'low stock, supplier payments and charts appear as Sales, '
-              'Inventory and Suppliers are built.',
+              'Money figures come from the posted ledger. Low stock and '
+              'supplier payments appear when Inventory and Suppliers are built.',
               style: TextStyle(color: BBColors.muted),
             ),
           ],
@@ -115,4 +117,121 @@ class _SectionTitle extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 12),
         child: Text(text, style: Theme.of(context).textTheme.titleMedium),
       );
+}
+
+/// Orders, items sold, best seller and the 7-day sales trend.
+class _SalesActivitySection extends ConsumerWidget {
+  const _SalesActivitySection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activity = ref.watch(salesActivityProvider);
+    return activity.when(
+      loading: () => const SizedBox(height: 120, child: LoadingView()),
+      error: (e, _) => ErrorView(message: '$e'),
+      data: (a) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        TileGrid(children: [
+          StatTile(
+            label: "Today's orders",
+            value: '${a.ordersToday}',
+            icon: Icons.receipt,
+          ),
+          StatTile(
+            label: 'Items sold today',
+            value: '${a.itemsSoldToday}',
+            icon: Icons.lunch_dining,
+            caption: 'Less refunded items',
+          ),
+          StatTile(
+            label: 'Best seller (7 days)',
+            value: a.bestSeller ?? '—',
+            icon: Icons.star_outline,
+            caption: a.bestSeller == null ? 'No sales yet' : '${a.bestSellerQuantity} sold',
+          ),
+        ]),
+        const SizedBox(height: 12),
+        _TrendCard(trend: a.trend),
+      ]),
+    );
+  }
+}
+
+/// Single-series bar chart of daily net sales. One brand hue, no legend,
+/// a tooltip on each bar and the value printed only for today.
+class _TrendCard extends StatelessWidget {
+  const _TrendCard({required this.trend});
+
+  final List<({DateTime day, Money netRevenue})> trend;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final max = trend.fold<double>(
+        0, (m, t) => t.netRevenue.value.toDouble() > m ? t.netRevenue.value.toDouble() : m);
+    final weekday = DateFormat('EEE');
+    final dayLabel = DateFormat('EEE d MMM');
+    const plotHeight = 140.0;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Sales, last 7 days', style: text.titleSmall),
+          Text('Net sales per day, from the ledger',
+              style: text.bodySmall?.copyWith(color: BBColors.muted)),
+          const SizedBox(height: 16),
+          Semantics(
+            label: 'Net sales per day: ${[
+              for (final t in trend) '${dayLabel.format(t.day)} ${t.netRevenue.format()}'
+            ].join(', ')}',
+            child: ExcludeSemantics(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                for (var i = 0; i < trend.length; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Column(children: [
+                        SizedBox(
+                          height: 18,
+                          child: i == trend.length - 1
+                              ? Text(trend[i].netRevenue.format(),
+                                  style: text.labelSmall, overflow: TextOverflow.visible, softWrap: false)
+                              : null,
+                        ),
+                        Tooltip(
+                          message: '${dayLabel.format(trend[i].day)}: ${trend[i].netRevenue.format()}',
+                          child: Container(
+                            key: ValueKey('trend-bar-$i'),
+                            height: plotHeight,
+                            alignment: Alignment.bottomCenter,
+                            child: Container(
+                              height: max <= 0
+                                  ? 0
+                                  : (trend[i].netRevenue.value.toDouble().clamp(0, max) / max) *
+                                      plotHeight,
+                              constraints: const BoxConstraints(maxWidth: 40),
+                              decoration: BoxDecoration(
+                                color: i == trend.length - 1
+                                    ? BBColors.orange
+                                    : BBColors.orange.withValues(alpha: 0.55),
+                                borderRadius:
+                                    const BorderRadius.vertical(top: Radius.circular(4)),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Container(height: 1, color: BBColors.border),
+                        const SizedBox(height: 4),
+                        Text(weekday.format(trend[i].day),
+                            style: text.labelSmall?.copyWith(color: BBColors.muted)),
+                      ]),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
 }

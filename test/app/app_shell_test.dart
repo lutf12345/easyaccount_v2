@@ -43,10 +43,9 @@ void main() {
     ]) {
       expect(find.text(label), findsWidgets, reason: label);
     }
-    // Demo ledger: RM 4,500 rent this month and no sales yet.
+    // Demo ledger: RM 4,500 rent is this month's only operating expense.
     expect(find.text('Monthly expenses'), findsOneWidget);
     expect(find.text('RM 4,500.00'), findsOneWidget);
-    expect(find.text('-RM 4,500.00'), findsOneWidget);
   });
 
   testWidgets('manager does not see Accounting or Settings', (tester) async {
@@ -63,7 +62,7 @@ void main() {
     await pumpAt(tester, const Size(390, 800));
     await signInAs(tester, 'Cashier');
 
-    expect(find.text('Sales is not built yet'), findsOneWidget);
+    expect(find.text('Register'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('Dashboard'), findsNothing);
   });

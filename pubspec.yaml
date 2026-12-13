@@ -40,6 +40,8 @@ dependencies:
   decimal: ^3.2.7
   intl: ^0.20.3
   uuid: ^4.7.0
+  rational: ^2.3.0
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

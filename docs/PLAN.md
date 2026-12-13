@@ -153,7 +153,7 @@ Default matrix:
 | Suppliers, POs | ✓ | ✓ | none |
 | Settings, users | ✓ | none | none |
 
-**Void and refund authorisation:** a cashier can request a void; it needs a manager or owner to approve, either signed in or by entering a manager PIN (stored hashed in `business_members.approval_pin_hash`). The approver is recorded on the refund/void row and in the audit log.
+**Void and refund authorisation:** a cashier can request a void; it needs a manager or owner to approve, either signed in or by entering a manager PIN (stored as a bcrypt hash in `approval_pins`, which no client can read; five wrong PINs lock PIN approval for 15 minutes; a correct PIN yields a one-use, two-minute approval). The approver is recorded on the refund/void row and in the audit log.
 
 ---
 
@@ -168,7 +168,7 @@ Dates: timestamps are stored as `timestamptz` (UTC). Each business has a `timezo
 - `businesses` (name, registration_no, address, currency `MYR`, timezone, sst_registration_no)
 - `business_settings` (business_id PK, tax config, rounding, refund stock policy, default accounts per payment method, low-stock defaults, financial year start)
 - `branches` (name, address, is_default). MVP uses one default branch; columns exist so multi-branch needs no migration later.
-- `business_members` (business_id, user_id, role, status, approval_pin_hash), unique (business_id, user_id)
+- `business_members` (business_id, user_id, role, status), unique (business_id, user_id); approval PIN hashes live in `approval_pins`
 - `permissions`, `role_permissions`
 - `invitations` (email, role, token_hash, expires_at): the owner invites managers and cashiers.
 
