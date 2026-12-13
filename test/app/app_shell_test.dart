@@ -44,6 +44,8 @@ void main() {
       expect(find.text(label), findsWidgets, reason: label);
     }
     // Demo ledger: RM 4,500 rent is this month's only operating expense.
+    await tester.scrollUntilVisible(find.text('Monthly expenses'), 200,
+        scrollable: find.byType(Scrollable).last);
     expect(find.text('Monthly expenses'), findsOneWidget);
     expect(find.text('RM 4,500.00'), findsOneWidget);
   });

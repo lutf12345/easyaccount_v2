@@ -26,6 +26,7 @@ runs in demo mode on in-memory data that follows the same rules.
 | `20261213000300_audit_log.sql` | append-only `audit_logs` and triggers on sensitive tables |
 | `20261213000400_business_onboarding.sql` | `create_business` (sign-up), default chart seed (generated from Dart), `invite_member`, `accept_invitation`, `update_member` |
 | `20261213000500_products_sales_expenses.sql` | Phase 2: products and categories, `complete_sale`, `void_sale`, `refund_sale`, approval PINs (bcrypt, hidden table, lockout, one-use `request_approval` grants), expense categories, `submit_expense`, `approve_expense`, `reject_expense`, `reverse_expense`, RLS. Not run yet; no pgTAP tests for it yet |
+| `20261213000600_inventory.sql` | Phase 3: ingredients, weighted-average stock costing, batches, insert-only movements, versioned recipes, `opening_stock`, `stock_in`, `count_stock`, `record_waste`, `save_recipe`, `recipe_cost`; sale lines deduct their recipe by trigger and post cost of goods sold in the sale entry; voids return stock; `refund_sale` replaced to restock sealed items; `stock_alerts` and `stock_valuation` views; RLS. Not run yet; no pgTAP tests for it yet |
 
 `tests/001_tenancy_and_ledger.test.sql` covers cross-business isolation,
 cashier restrictions, balanced posting, idempotent retries, immutability,

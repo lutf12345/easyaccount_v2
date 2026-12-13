@@ -9,6 +9,8 @@ import '../../../core/clock.dart';
 import '../../../core/money/money.dart';
 import '../../accounting/domain/journal.dart';
 import '../../accounting/domain/ledger_repository.dart';
+import '../../inventory/application/inventory_service.dart';
+import '../../inventory/domain/inventory.dart';
 import '../../products/domain/product.dart';
 import '../data/in_memory_sales_repository.dart';
 import '../domain/sale.dart';
@@ -25,6 +27,7 @@ class SalesService {
     required LedgerRepository ledger,
     required InMemorySalesRepository sales,
     required ProductRepository products,
+    InventoryService? inventory,
     required ApprovalService approvals,
     required AuditLog audit,
     required Clock clock,
@@ -34,6 +37,7 @@ class SalesService {
   })  : _ledger = ledger,
         _sales = sales,
         _products = products,
+        _inventory = inventory,
         _approvals = approvals,
         _audit = audit,
         _clock = clock,
@@ -53,6 +57,9 @@ class SalesService {
   final LedgerRepository _ledger;
   final InMemorySalesRepository _sales;
   final ProductRepository _products;
+
+  /// Null when stock is not tracked (tests of Phase 2 behaviour).
+  final InventoryService? _inventory;
   final ApprovalService _approvals;
   final AuditLog _audit;
   final Clock _clock;
@@ -118,6 +125,7 @@ class SalesService {
 
     final categories = {for (final c in await _products.categories()) c.id: c};
     final cart = <CartLine>[];
+    final restocks = <bool>[];
     for (final item in items) {
       final product = await _products.productById(item.productId);
       if (product == null || product.isArchived || !product.isAvailable) {
@@ -131,6 +139,7 @@ class SalesService {
         unitPrice: product.sellingPrice,
         quantity: item.quantity,
       ));
+      restocks.add(categories[product.categoryId]!.restockOnRefund);
     }
 
     final tax = _taxSettings();
@@ -169,15 +178,35 @@ class SalesService {
     }
     posting.rounding(_roundingAccount, totals.roundingAdjustment);
 
-    final entry = await _post(
-      posting,
-      date: now,
-      description: 'Sale $saleNo (${method.label})',
-      source: JournalSource.sale,
-      sourceId: saleId,
-      idempotencyKey: 'sale:$idempotencyKey',
-      actorId: actor.user.id,
-    );
+    // Stock is planned, posted and applied while no other stock change
+    // can run, so the cost posted is the cost taken out.
+    final (entry, plan, shortages) = await _withStock(() async {
+      final plan = await _inventory?.planSale([
+        for (var i = 0; i < totals.lines.length; i++)
+          (lineNo: i + 1, productId: totals.lines[i].line.productId, quantity: totals.lines[i].line.quantity),
+      ]);
+      if (plan != null) posting.cogs(plan);
+      final entry = await _post(
+        posting,
+        date: now,
+        description: 'Sale $saleNo (${method.label})',
+        source: JournalSource.sale,
+        sourceId: saleId,
+        idempotencyKey: 'sale:$idempotencyKey',
+        actorId: actor.user.id,
+      );
+      final shortages = plan == null
+          ? const <String>[]
+          : _inventory!.applyPlan(plan,
+              type: MovementType.sale,
+              sourceId: saleId,
+              journalEntryId: entry.id,
+              actorId: actor.user.id,
+              idempotencyKey: 'sale:$idempotencyKey',
+              at: now);
+      return (entry, plan, shortages);
+    });
+    final lineCosts = plan?.costByLine ?? const <int, Money>{};
 
     final sale = Sale(
       id: saleId,
@@ -200,8 +229,12 @@ class SalesService {
             tax: totals.lines[i].tax,
             revenue: totals.lines[i].revenue,
             total: totals.lines[i].total,
+            cost: lineCosts[i + 1],
+            recipeVersion: plan?.recipeVersions[i + 1],
+            restockOnRefund: restocks[i],
           ),
       ],
+      stockShortages: shortages,
       subtotal: totals.subtotal,
       discount: totals.discount,
       tax: totals.tax,
@@ -267,15 +300,32 @@ class SalesService {
     }
     final approver = _authorise(actor, Permission.salesVoid, approverPin);
 
-    final entry = await _post(
-      _salePosting(sale).mirrored(),
-      date: _clock(),
-      description: 'Void of sale ${sale.saleNo}: ${reason.trim()}',
-      source: JournalSource.voidSale,
-      sourceId: sale.id,
-      idempotencyKey: 'void:$idempotencyKey',
-      actorId: actor.user.id,
-    );
+    // The void mirrors the sale entry: money back, and every ingredient
+    // back into stock at the cost it left at.
+    final entry = await _withStock(() async {
+      final plan = await _inventory?.planVoidReturn(sale.id);
+      final posting = _salePosting(sale).mirrored();
+      if (plan != null) posting.cogs(plan);
+      final entry = await _post(
+        posting,
+        date: _clock(),
+        description: 'Void of sale ${sale.saleNo}: ${reason.trim()}',
+        source: JournalSource.voidSale,
+        sourceId: sale.id,
+        idempotencyKey: 'void:$idempotencyKey',
+        actorId: actor.user.id,
+      );
+      if (plan != null) {
+        _inventory!.applyPlan(plan,
+            type: MovementType.voidReturn,
+            sourceId: sale.id,
+            journalEntryId: entry.id,
+            actorId: actor.user.id,
+            idempotencyKey: 'void:$idempotencyKey',
+            reason: 'Void of ${sale.saleNo}');
+      }
+      return entry;
+    });
 
     final voided = sale.copyWith(
       status: SaleStatus.voided,
@@ -351,15 +401,41 @@ class SalesService {
       ..credit(sale.paymentMethod.accountCode, paid)
       ..rounding(_roundingAccount, -roundingOut);
 
-    final entry = await _post(
-      posting,
-      date: _clock(),
-      description: 'Refund $refundNo for sale ${sale.saleNo}: ${reason.trim()}',
-      source: JournalSource.refund,
-      sourceId: refundId,
-      idempotencyKey: 'refund:$idempotencyKey',
-      actorId: actor.user.id,
-    );
+    // Sealed items (categories marked "restock on refund") go back into
+    // stock at the cost they left at; cooked food does not.
+    final restock = <int, ({int now, int sold, int before})>{
+      if (_inventory != null)
+        for (final l in sale.lines)
+          if (l.restockOnRefund && requested[l.lineNo] != null)
+            l.lineNo: (now: requested[l.lineNo]!, sold: l.quantity, before: l.refundedQuantity),
+    };
+    final (entry, restockedCost) = await _withStock(() async {
+      final plan =
+          restock.isEmpty ? null : await _inventory!.planRefundReturn(sale.id, restock);
+      if (plan != null) posting.cogs(plan);
+      final entry = await _post(
+        posting,
+        date: _clock(),
+        description: 'Refund $refundNo for sale ${sale.saleNo}: ${reason.trim()}',
+        source: JournalSource.refund,
+        sourceId: refundId,
+        idempotencyKey: 'refund:$idempotencyKey',
+        actorId: actor.user.id,
+      );
+      if (plan != null) {
+        _inventory!.applyPlan(plan,
+            type: MovementType.refundReturn,
+            sourceId: sale.id,
+            journalEntryId: entry.id,
+            actorId: actor.user.id,
+            idempotencyKey: 'refund:$idempotencyKey',
+            reason: 'Refund $refundNo');
+      }
+      final back = plan == null
+          ? Money.zero
+          : plan.moves.fold(Money.zero, (s, m) => s + m.cost);
+      return (entry, back);
+    });
 
     final refund = Refund(
       id: refundId,
@@ -373,6 +449,7 @@ class SalesService {
       amountBeforeRounding: before,
       amountPaid: paid,
       journalEntryId: entry.id,
+      restockedCost: restockedCost,
     );
 
     final updatedLines = [
@@ -499,6 +576,10 @@ class SalesService {
     return sale;
   }
 
+  /// Runs [body] under the inventory lock when stock is tracked.
+  Future<T> _withStock<T>(Future<T> Function() body) =>
+      _inventory == null ? body() : _inventory.exclusive(body);
+
   String _authorise(AppSession actor, Permission permission, String? pin) {
     try {
       return _approvals.authorise(actor: actor, permission: permission, approverPin: pin);
@@ -587,6 +668,20 @@ class _Posting {
     } else {
       credit(code, amount);
     }
+  }
+
+  /// Adds the cost of goods sold for stock a plan moves: stock out debits
+  /// COGS and credits inventory; stock back in does the opposite.
+  void cogs(StockPlan plan) {
+    plan.valueOutByAccount.forEach((account, out) {
+      if (out.isNegative) {
+        debit(account.code, -out);
+        credit(account.cogsCode, -out);
+      } else {
+        debit(account.cogsCode, out);
+        credit(account.code, out);
+      }
+    });
   }
 
   _Posting mirrored() {

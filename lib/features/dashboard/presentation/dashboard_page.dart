@@ -1,12 +1,17 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/auth/auth_providers.dart';
+import '../../../core/auth/permissions.dart';
 import '../../../core/money/money.dart';
 import '../../../core/ui/stat_tile.dart';
 import '../../../core/ui/state_views.dart';
+import '../../inventory/application/inventory_providers.dart';
+import '../../inventory/presentation/inventory_page.dart';
 import '../application/dashboard_providers.dart';
 import '../domain/period_figures.dart';
 
@@ -31,6 +36,7 @@ class DashboardPage extends ConsumerWidget {
             TileGrid(children: _periodTiles(s.today, 'Today\'s')),
             const SizedBox(height: 12),
             const _SalesActivitySection(),
+            const _StockAlertsCard(),
             const SizedBox(height: 24),
             const _SectionTitle('This month'),
             TileGrid(children: [
@@ -65,8 +71,8 @@ class DashboardPage extends ConsumerWidget {
             ]),
             const SizedBox(height: 16),
             const Text(
-              'Money figures come from the posted ledger. Low stock and '
-              'supplier payments appear when Inventory and Suppliers are built.',
+              'Money figures come from the posted ledger. Supplier payments '
+              'appear when Suppliers are built.',
               style: TextStyle(color: BBColors.muted),
             ),
           ],
@@ -231,6 +237,55 @@ class _TrendCard extends StatelessWidget {
             ),
           ),
         ]),
+      ),
+    );
+  }
+}
+
+/// Low stock, out of stock and expiring batches (PRD 4.1, 4.4).
+class _StockAlertsCard extends ConsumerWidget {
+  const _StockAlertsCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(currentPermissionsProvider).contains(Permission.inventoryManage)) {
+      return const SizedBox.shrink();
+    }
+    final alerts = ref.watch(stockAlertsProvider).value;
+    if (alerts == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Text('Stock alerts', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(width: 8),
+              if (alerts.isNotEmpty)
+                Text('${alerts.length}', style: const TextStyle(color: BBColors.muted)),
+              const Spacer(),
+              TextButton(
+                onPressed: () => context.go('/inventory'),
+                child: const Text('Open inventory'),
+              ),
+            ]),
+            if (alerts.isEmpty)
+              const Text('Nothing is low, out or about to expire.',
+                  style: TextStyle(color: BBColors.muted)),
+            for (final a in alerts.take(6))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(children: [
+                  Icon(alertIcon(a.type), size: 18, color: alertColor(a.type)),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(a.message)),
+                ]),
+              ),
+            if (alerts.length > 6)
+              Text('and ${alerts.length - 6} more', style: const TextStyle(color: BBColors.muted)),
+          ]),
+        ),
       ),
     );
   }

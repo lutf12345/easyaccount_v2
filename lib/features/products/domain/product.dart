@@ -13,12 +13,17 @@ class ProductCategory {
     required this.name,
     required this.revenueAccountCode,
     required this.sortOrder,
+    this.restockOnRefund = false,
   });
 
   final String id;
   final String name;
   final String revenueAccountCode;
   final int sortOrder;
+
+  /// Refunded items go back into stock (sealed drinks). Made-to-order food
+  /// does not: it was cooked and its cost stands.
+  final bool restockOnRefund;
 }
 
 class Product {
@@ -90,7 +95,10 @@ abstract interface class ProductRepository {
   Future<List<ProductCategory>> categories();
 
   Future<ProductCategory> saveCategory(
-      {String? id, required String name, required String revenueAccountCode});
+      {String? id,
+      required String name,
+      required String revenueAccountCode,
+      bool restockOnRefund = false});
 
   /// Menu products, excluding archived ones.
   Future<List<Product>> products();

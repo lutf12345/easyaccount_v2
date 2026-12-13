@@ -10,6 +10,9 @@ import '../features/accounting/application/ledger_providers.dart';
 import '../features/expenses/application/expense_service.dart';
 import '../features/expenses/data/in_memory_expense_repository.dart';
 import '../features/expenses/domain/expense.dart';
+import '../features/inventory/application/inventory_service.dart';
+import '../features/inventory/data/demo_inventory.dart';
+import '../features/inventory/data/in_memory_inventory_repository.dart';
 import '../features/products/data/demo_menu.dart';
 import '../features/products/data/in_memory_product_repository.dart';
 import '../features/products/domain/product.dart';
@@ -37,6 +40,19 @@ final productRepositoryProvider = Provider<ProductRepository>((ref) =>
 
 final expenseRepositoryProvider =
     Provider<InMemoryExpenseRepository>((ref) => InMemoryExpenseRepository());
+
+final inventoryRepositoryProvider =
+    Provider<InMemoryInventoryRepository>((ref) => InMemoryInventoryRepository());
+
+final inventoryServiceProvider = Provider<InventoryService>((ref) => InventoryService(
+      ledger: ref.watch(ledgerRepositoryProvider),
+      repo: ref.watch(inventoryRepositoryProvider),
+      products: ref.watch(productRepositoryProvider),
+      audit: ref.watch(auditLogProvider),
+      clock: ref.watch(clockProvider),
+      policy: () => ref.read(permissionPolicyProvider),
+      onChanged: () => ref.read(dataRevisionProvider.notifier).bump(),
+    ));
 
 /// SST settings (PRD 4.1). Off by default; only the owner changes them.
 class TaxSettingsController extends Notifier<TaxSettings> {
@@ -82,6 +98,7 @@ SalesService _salesService(Ref ref, Clock clock) => SalesService(
       ledger: ref.watch(ledgerRepositoryProvider),
       sales: ref.watch(salesRepositoryProvider),
       products: ref.watch(productRepositoryProvider),
+      inventory: ref.watch(inventoryServiceProvider),
       approvals: ref.watch(approvalServiceProvider),
       audit: ref.watch(auditLogProvider),
       clock: clock,
@@ -102,7 +119,8 @@ final expenseServiceProvider = Provider<ExpenseService>((ref) => ExpenseService(
       onChanged: () => ref.read(dataRevisionProvider.notifier).bump(),
     ));
 
-/// Fills the demo business with a menu, a week of sales and two expenses.
+/// Fills the demo business with a menu, stock and recipes, a week of
+/// sales and two expenses.
 /// Safe to call more than once: it seeds only an empty menu.
 /// Screens wait for it before loading data.
 final demoDataProvider = FutureProvider<void>((ref) async {
@@ -117,6 +135,14 @@ final demoDataProvider = FutureProvider<void>((ref) async {
   final manager = sessions.firstWhere((s) => s.role == Role.manager);
   final cashier = sessions.firstWhere((s) => s.role == Role.cashier);
   final today = dateOnly(ref.read(clockProvider)());
+
+  await seedDemoInventory(
+    inventory: ref.read(inventoryServiceProvider),
+    menu: await products.products(),
+    owner: owner,
+    openingDate: today.subtract(const Duration(days: 7)),
+    today: today,
+  );
 
   await seedDemoSales(
     today: today,

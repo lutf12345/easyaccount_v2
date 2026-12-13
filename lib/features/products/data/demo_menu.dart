@@ -39,7 +39,8 @@ const _menu = <(String category, String revenueCode, List<(String, String, Strin
 Future<void> seedDemoMenu(ProductRepository repo) async {
   if ((await repo.categories()).isNotEmpty) return;
   for (final (name, code, items) in _menu) {
-    final category = await repo.saveCategory(name: name, revenueAccountCode: code);
+    final category = await repo.saveCategory(
+        name: name, revenueAccountCode: code, restockOnRefund: name == 'Beverages');
     for (final (product, sku, price, cost) in items) {
       await repo.saveProduct(ProductInput(
         categoryId: category.id,

@@ -21,7 +21,10 @@ class InMemoryProductRepository implements ProductRepository {
 
   @override
   Future<ProductCategory> saveCategory(
-      {String? id, required String name, required String revenueAccountCode}) async {
+      {String? id,
+      required String name,
+      required String revenueAccountCode,
+      bool restockOnRefund = false}) async {
     final errors = <String, String>{};
     if (name.trim().isEmpty) errors['name'] = 'Enter a category name.';
     if (!revenueAccountChoices.containsKey(revenueAccountCode)) {
@@ -35,6 +38,7 @@ class InMemoryProductRepository implements ProductRepository {
       name: name.trim(),
       revenueAccountCode: revenueAccountCode,
       sortOrder: existing?.sortOrder ?? _categories.length,
+      restockOnRefund: restockOnRefund,
     );
     _categories[category.id] = category;
     return category;

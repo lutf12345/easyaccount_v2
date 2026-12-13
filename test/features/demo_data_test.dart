@@ -6,6 +6,7 @@ import 'package:eazy_accounting/core/clock.dart';
 import 'package:eazy_accounting/core/money/money.dart';
 import 'package:eazy_accounting/features/accounting/application/ledger_providers.dart';
 import 'package:eazy_accounting/features/expenses/domain/expense.dart';
+import 'package:eazy_accounting/features/inventory/domain/inventory.dart';
 import 'package:eazy_accounting/features/products/domain/product.dart';
 import 'package:eazy_accounting/features/sales/application/pos_providers.dart';
 import 'package:eazy_accounting/features/sales/domain/sale.dart';
@@ -137,5 +138,40 @@ void main() {
     final lines = c.read(cartProvider).lines;
     expect(lines, hasLength(1));
     expect(lines.single.unitPrice, Money.parse('14.90'));
+  });
+
+  group('demo stock', () {
+    test('every menu item has a recipe that costs less than its price', () async {
+      final inventory = c.read(inventoryServiceProvider);
+      for (final p in await c.read(productRepositoryProvider).products()) {
+        final cost = await inventory.recipeCost(p.id);
+        expect(cost, isNotNull, reason: p.name);
+        expect(cost!.total < p.sellingPrice, isTrue, reason: p.name);
+        expect(p.trackInventory, isTrue, reason: p.name);
+      }
+    });
+
+    test('the week of sales used stock and the books match the valuation', () async {
+      final inventory = c.read(inventoryServiceProvider);
+      final patty = (await inventory.ingredients()).firstWhere((i) => i.name == 'Beef patty 100g');
+      expect(patty.stock.quantity.toBigInt().toInt(), lessThan(400));
+      final valuation = await inventory.valuation();
+      final balances = await c.read(ledgerRepositoryProvider).balances(asOf: today);
+      for (final a in InventoryAccount.values) {
+        expect(balances.firstWhere((b) => b.account.code == a.code).net, valuation[a], reason: a.code);
+      }
+      final ledger = c.read(ledgerRepositoryProvider);
+      expect((await ledger.trialBalance(today)).isBalanced, isTrue);
+    });
+
+    test('the demo shows a few stock alerts', () async {
+      final alerts = await c.read(inventoryServiceProvider).alerts(today: today);
+      expect(alerts.map((a) => a.type), containsAll([AlertType.expiring, AlertType.lowStock]));
+    });
+
+    test('only Beverages go back into stock on refund', () async {
+      final cats = await c.read(productRepositoryProvider).categories();
+      expect(cats.where((x) => x.restockOnRefund).map((x) => x.name), ['Beverages']);
+    });
   });
 }

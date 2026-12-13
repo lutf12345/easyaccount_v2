@@ -5,6 +5,7 @@ import '../../../app/data_providers.dart';
 import '../../../app/theme.dart';
 import '../../../core/money/money.dart';
 import '../../../core/ui/state_views.dart';
+import '../../inventory/presentation/recipe_dialog.dart';
 import '../../sales/application/pos_providers.dart';
 import '../domain/product.dart';
 
@@ -71,13 +72,20 @@ class ProductsPage extends ConsumerWidget {
                 for (final p in m.inCategory(c.id))
                   ListTile(
                     title: Text(p.name),
-                    subtitle: Text([
-                      p.sku,
-                      if (p.costPrice != null) 'cost ${p.costPrice!.format()}',
-                      if (!p.isAvailable) 'not available',
-                    ].join(' · ')),
-                    trailing: Text(p.sellingPrice.format(),
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: RecipeCostLabel(product: p),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      IconButton(
+                        tooltip: 'Recipe for ${p.name}',
+                        icon: const Icon(Icons.menu_book_outlined),
+                        onPressed: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => RecipeDialog(product: p),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(p.sellingPrice.format(),
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ]),
                     onTap: () => showDialog<void>(
                       context: context,
                       builder: (_) => ProductDialog(menu: m, product: p),

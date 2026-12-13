@@ -27,6 +27,9 @@ class SaleLine {
     required this.tax,
     required this.revenue,
     required this.total,
+    this.cost,
+    this.recipeVersion,
+    this.restockOnRefund = false,
     this.refundedQuantity = 0,
     Money? refundedTotal,
     Money? refundedTax,
@@ -46,6 +49,15 @@ class SaleLine {
 
   /// What the customer paid for this line before cash rounding.
   final Money total;
+
+  /// Ingredient cost of the whole line at the time of sale (null when the
+  /// product had no recipe).
+  final Money? cost;
+  final int? recipeVersion;
+
+  /// Whether a refund of this line puts its ingredients back, from the
+  /// category at the time of sale.
+  final bool restockOnRefund;
   final int refundedQuantity;
   final Money refundedTotal;
   final Money refundedTax;
@@ -64,6 +76,9 @@ class SaleLine {
         tax: this.tax,
         revenue: revenue,
         total: this.total,
+        cost: cost,
+        recipeVersion: recipeVersion,
+        restockOnRefund: restockOnRefund,
         refundedQuantity: refundedQuantity + qty,
         refundedTotal: refundedTotal + total,
         refundedTax: refundedTax + tax,
@@ -94,6 +109,7 @@ class Sale {
     this.voidReason,
     this.voidJournalEntryId,
     this.amountRefunded,
+    this.stockShortages = const [],
   });
 
   final String id;
@@ -122,6 +138,10 @@ class Sale {
 
   /// Total paid back in refunds so far.
   final Money? amountRefunded;
+
+  /// Ingredients this sale took below zero (stock was allowed to go
+  /// negative; the count is probably off).
+  final List<String> stockShortages;
 
   int get itemCount => lines.fold(0, (s, l) => s + l.quantity);
 
@@ -156,6 +176,7 @@ class Sale {
         voidReason: voidReason ?? this.voidReason,
         voidJournalEntryId: voidJournalEntryId ?? this.voidJournalEntryId,
         amountRefunded: amountRefunded ?? this.amountRefunded,
+        stockShortages: stockShortages,
       );
 }
 
@@ -176,7 +197,7 @@ class RefundLine {
 }
 
 class Refund {
-  const Refund({
+  Refund({
     required this.id,
     required this.refundNo,
     required this.saleId,
@@ -188,7 +209,8 @@ class Refund {
     required this.amountBeforeRounding,
     required this.amountPaid,
     required this.journalEntryId,
-  });
+    Money? restockedCost,
+  }) : restockedCost = restockedCost ?? Money.zero;
 
   final String id;
   final String refundNo;
@@ -201,6 +223,9 @@ class Refund {
   final Money amountBeforeRounding;
   final Money amountPaid;
   final String journalEntryId;
+
+  /// Ingredient cost put back into stock (sealed items only).
+  final Money restockedCost;
 }
 
 /// What the POS sends: product and quantity only. Prices are looked up.

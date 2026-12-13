@@ -15,7 +15,23 @@ class ReceiptDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Receipt'),
-      content: SizedBox(width: 380, child: SingleChildScrollView(child: SaleSummary(sale: sale))),
+      content: SizedBox(
+        width: 380,
+        child: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            SaleSummary(sale: sale),
+            if (sale.stockShortages.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  'Stock ran short of ${sale.stockShortages.join(', ')}. The sale went through; '
+                  'ask a manager to check the count.',
+                  style: const TextStyle(color: BBColors.warning),
+                ),
+              ),
+          ]),
+        ),
+      ),
       actions: [
         FilledButton(onPressed: () => Navigator.pop(context), child: const Text('New sale')),
       ],
