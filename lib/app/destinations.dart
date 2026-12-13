@@ -87,20 +87,20 @@ const appDestinations = <AppDestination>[
     requiresAnyOf: {Permission.accountingView},
   ),
   AppDestination(
-    path: '/employees',
-    label: 'Employees',
-    icon: Icons.badge_outlined,
-    selectedIcon: Icons.badge,
-    phase: 5,
-    requiresAnyOf: {Permission.employeesManage, Permission.payrollManage},
-  ),
-  AppDestination(
     path: '/suppliers',
     label: 'Suppliers',
     icon: Icons.local_shipping_outlined,
     selectedIcon: Icons.local_shipping,
     phase: 5,
     requiresAnyOf: {Permission.suppliersManage},
+  ),
+  AppDestination(
+    path: '/customers',
+    label: 'Customers',
+    icon: Icons.storefront_outlined,
+    selectedIcon: Icons.storefront,
+    phase: 5,
+    requiresAnyOf: {Permission.customersManage},
   ),
   AppDestination(
     path: '/reports',

@@ -104,9 +104,8 @@ insert into public.permissions (code, description, owner_only) values
   ('accounting.post_manual',  'Post manual journal entries',       false),
   ('reports.operational',     'View operational reports',          false),
   ('reports.financial',       'View financial reports',            false),
-  ('employees.manage',        'Manage employees and attendance',   false),
-  ('payroll.manage',          'Run payroll',                       false),
   ('suppliers.manage',        'Manage suppliers and purchasing',   false),
+  ('customers.manage',        'Invoice customers and record their payments', false),
   ('settings.manage',         'Change business settings',          true),
   ('users.manage',            'Manage users and permissions',      true);
 
@@ -221,8 +220,8 @@ as $$
     ('manager', 'inventory.manage'),
     ('manager', 'expenses.create'),
     ('manager', 'reports.operational'),
-    ('manager', 'employees.manage'),
     ('manager', 'suppliers.manage'),
+    ('manager', 'customers.manage'),
     ('cashier', 'sales.create')
   ) as g (role, permission)
   on conflict do nothing;
