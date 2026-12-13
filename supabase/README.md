@@ -12,6 +12,24 @@ Security, posting functions and their tests. See `docs/PLAN.md` sections 4–6.
 | `tests/` | pgTAP tests, run with `supabase test db` |
 | `functions/` | Edge Functions (the AI assistant in Phase 7) |
 
+## Status
+
+The Phase 1 migrations and tests below were written before any database was
+available, so they **have not been run yet**. Expect to fix small errors the
+first time `supabase db reset` and `supabase test db` run. Until then the app
+runs in demo mode on in-memory data that follows the same rules.
+
+| Migration | Contents |
+|---|---|
+| `20261213000100_tenancy_and_permissions.sql` | businesses, settings, branches, members, permission catalogue, role grants, invitations, `is_member` / `has_permission`, RLS |
+| `20261213000200_ledger_core.sql` | chart of accounts, periods, journal entries and lines, balance and immutability triggers, `post_journal`, `post_manual_journal`, `reverse_journal_entry`, `close_accounting_period`, `account_balances`, `trial_balance`, `dashboard_ledger_summary` |
+| `20261213000300_audit_log.sql` | append-only `audit_logs` and triggers on sensitive tables |
+| `20261213000400_business_onboarding.sql` | `create_business` (sign-up), default chart seed (generated from Dart), `invite_member`, `accept_invitation`, `update_member` |
+
+`tests/001_tenancy_and_ledger.test.sql` covers cross-business isolation,
+cashier restrictions, balanced posting, idempotent retries, immutability,
+reversals, closed periods and auditing.
+
 ## One-time setup on a development machine
 
 The local stack needs the Supabase CLI and Docker Desktop. Neither was
