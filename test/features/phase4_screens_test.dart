@@ -32,6 +32,8 @@ void main() {
     expect(find.text('Statement of profit or loss'), findsOneWidget);
     expect(find.text('Gross profit'), findsOneWidget);
     await openTab(tester, 'Balance sheet');
+    await tester.scrollUntilVisible(find.text('Assets equal equity plus liabilities.'), 200,
+        scrollable: find.byType(Scrollable).last);
     expect(find.text('Assets equal equity plus liabilities.'), findsOneWidget);
     await openTab(tester, 'Cash flow');
     expect(find.text('Received from customers'), findsOneWidget);

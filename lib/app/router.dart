@@ -7,6 +7,8 @@ import '../core/auth/permissions.dart';
 import '../core/ui/state_views.dart';
 import '../features/accounting/presentation/accounting_page.dart';
 import '../features/auth/presentation/login_page.dart';
+import '../features/customers/presentation/customers_page.dart';
+import '../features/suppliers/presentation/suppliers_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/expenses/presentation/expenses_page.dart';
 import '../features/inventory/presentation/inventory_page.dart';
@@ -25,6 +27,8 @@ final _builtPages = <String, Widget Function()>{
   '/products': () => const ProductsPage(),
   '/inventory': () => const InventoryPage(),
   '/accounting': () => const AccountingPage(),
+  '/suppliers': () => const SuppliersPage(),
+  '/customers': () => const CustomersPage(),
   '/expenses': () => const ExpensesPage(),
   '/settings': () => const SettingsPage(),
 };
