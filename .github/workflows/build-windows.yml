@@ -1,0 +1,74 @@
+# Builds the eazyAccounting Windows app and uploads it as a zip.
+#
+# Start it on GitHub: Actions > Build Windows > Run workflow, then pick the
+# branch to build. It also runs when a version tag such as v1.0.0 is pushed.
+# The zip is at the bottom of the finished run's page.
+#
+# Optional repository secret (Settings > Secrets and variables > Actions):
+#   ENV_JSON  the whole content of env.json (Supabase URL and anon key only,
+#             never the service_role key). Without it the app runs in demo mode.
+name: Build Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows-build]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read Flutter version from .fvmrc
+        id: fvm
+        shell: pwsh
+        run: '"version=$((Get-Content .fvmrc -Raw | ConvertFrom-Json).flutter)" >> $env:GITHUB_OUTPUT'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build
+        shell: pwsh
+        env:
+          ENV_JSON: ${{ secrets.ENV_JSON }}
+        run: |
+          $define = @()
+          if ($env:ENV_JSON) {
+            $env:ENV_JSON | ConvertFrom-Json | Out-Null  # stop early if it is not valid JSON
+            Set-Content env.json $env:ENV_JSON -Encoding utf8
+            $define = @('--dart-define-from-file=env.json')
+          } else {
+            Write-Host '::notice::No ENV_JSON secret, so this build runs in demo mode.'
+          }
+          flutter build windows --release @define
+          exit $LASTEXITCODE
+
+      # So that it also starts on a PC without the Visual C++ runtime.
+      - name: Add the Visual C++ runtime
+        shell: pwsh
+        run: |
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item "$env:SystemRoot\System32\$dll" build\windows\x64\runner\Release -ErrorAction Stop
+          }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: eazyAccounting-windows
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 30
