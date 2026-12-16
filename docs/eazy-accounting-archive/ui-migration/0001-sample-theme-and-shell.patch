@@ -1,0 +1,1312 @@
+diff --git a/lib/app/app_shell.dart b/lib/app/app_shell.dart
+index 311b1eb..0346d34 100644
+--- a/lib/app/app_shell.dart
++++ b/lib/app/app_shell.dart
+@@ -6,10 +6,11 @@ import '../core/auth/auth_providers.dart';
+ import 'destinations.dart';
+ import 'theme.dart';
+ 
+-/// Responsive frame around every page:
+-/// - phone (< 600 px): bottom navigation bar plus a "More" sheet
+-/// - tablet (600–1024 px): collapsed navigation rail
+-/// - desktop (≥ 1024 px): extended sidebar with labels
++/// Responsive frame around every page, laid out like the eazyaccount sample's
++/// `HomeShell`:
++/// - phone (< 600 px): indigo app bar, bottom navigation plus a "More" sheet
++/// - tablet / desktop (>= 600 px): indigo app bar, white side rail with
++///   labels and a divider; the brand name joins the app bar from 900 px
+ ///
+ /// Only sections the signed-in user may open are shown.
+ class AppShell extends ConsumerWidget {
+@@ -35,63 +36,86 @@ class AppShell extends ConsumerWidget {
+     return _WideShell(
+       visible: visible,
+       selectedIndex: index < 0 ? null : index,
+-      extended: width >= Breakpoints.expanded,
++      showBrand: width >= Breakpoints.expanded,
+       title: title,
+       child: child,
+     );
+   }
+ }
+ 
++AppBar _shellAppBar(String title, {bool showBrand = false}) => AppBar(
++      automaticallyImplyLeading: false,
++      title: Row(
++        children: [
++          if (showBrand) ...[
++            const Icon(Icons.lunch_dining, size: 24),
++            const SizedBox(width: 8),
++            const Text('eazyAccounting',
++                style: TextStyle(fontWeight: FontWeight.w900)),
++            Container(
++              width: 1,
++              height: 20,
++              margin: const EdgeInsets.symmetric(horizontal: 12),
++              color: Colors.white54,
++            ),
++          ],
++          Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
++        ],
++      ),
++      actions: const [UserMenuButton(), SizedBox(width: 8)],
++    );
++
+ class _WideShell extends StatelessWidget {
+   const _WideShell({
+     required this.visible,
+     required this.selectedIndex,
+-    required this.extended,
++    required this.showBrand,
+     required this.title,
+     required this.child,
+   });
+ 
+   final List<AppDestination> visible;
+   final int? selectedIndex;
+-  final bool extended;
++  final bool showBrand;
+   final String title;
+   final Widget child;
+ 
+   @override
+   Widget build(BuildContext context) {
++    final rail = NavigationRail(
++      selectedIndex: selectedIndex,
++      onDestinationSelected: (i) => context.go(visible[i].path),
++      labelType: NavigationRailLabelType.all,
++      destinations: [
++        for (final d in visible)
++          NavigationRailDestination(
++            icon: Icon(d.icon),
++            selectedIcon: Icon(d.selectedIcon),
++            label: Text(d.label),
++          ),
++      ],
++    );
+     return Scaffold(
++      appBar: _shellAppBar(title, showBrand: showBrand),
+       body: Row(
+         children: [
+           // NavigationRail needs at least two destinations; a user with a
+           // single section (e.g. a cashier) gets the page without a rail.
+-          if (visible.length >= 2)
+-            NavigationRail(
+-              extended: extended,
+-              minExtendedWidth: 220,
+-              selectedIndex: selectedIndex,
+-              onDestinationSelected: (i) => context.go(visible[i].path),
+-              labelType: extended
+-                  ? NavigationRailLabelType.none
+-                  : NavigationRailLabelType.all,
+-              leading: _Brand(extended: extended),
+-              destinations: [
+-                for (final d in visible)
+-                  NavigationRailDestination(
+-                    icon: Icon(d.icon),
+-                    selectedIcon: Icon(d.selectedIcon),
+-                    label: Text(d.label),
+-                  ),
+-              ],
+-            ),
+-          Expanded(
+-            child: Column(
+-              children: [
+-                _TopBar(title: title),
+-                const Divider(height: 1, color: BBColors.border),
+-                Expanded(child: child),
+-              ],
++          if (visible.length >= 2) ...[
++            // Scrolls when the window is short instead of overflowing;
++            // fills the height otherwise.
++            LayoutBuilder(
++              builder: (context, railConstraints) => SingleChildScrollView(
++                child: ConstrainedBox(
++                  constraints:
++                      BoxConstraints(minHeight: railConstraints.maxHeight),
++                  child: IntrinsicHeight(child: rail),
++                ),
++              ),
+             ),
+-          ),
++            const VerticalDivider(width: 1),
++          ],
++          Expanded(child: child),
+         ],
+       ),
+     );
+@@ -121,30 +145,30 @@ class _PhoneShell extends StatelessWidget {
+     final selected = barIndex >= 0 ? barIndex : (rest.isEmpty ? 0 : bar.length);
+ 
+     return Scaffold(
+-      appBar: AppBar(title: Text(title), actions: const [UserMenuButton()]),
++      appBar: _shellAppBar(title),
+       body: child,
+-      // NavigationBar needs at least two items.
++      // BottomNavigationBar needs at least two items.
+       bottomNavigationBar: items < 2
+           ? null
+-          : NavigationBar(
+-              selectedIndex: selected,
+-              onDestinationSelected: (i) {
++          : BottomNavigationBar(
++              currentIndex: selected,
++              onTap: (i) {
+                 if (i < bar.length) {
+                   context.go(bar[i].path);
+                 } else {
+                   _showMoreSheet(context, rest);
+                 }
+               },
+-              destinations: [
++              items: [
+                 for (final d in bar)
+-                  NavigationDestination(
++                  BottomNavigationBarItem(
+                     icon: Icon(d.icon),
+-                    selectedIcon: Icon(d.selectedIcon),
++                    activeIcon: Icon(d.selectedIcon),
+                     label: d.label,
+                   ),
+                 if (rest.isNotEmpty)
+-                  const NavigationDestination(
+-                      icon: Icon(Icons.menu), label: 'More'),
++                  const BottomNavigationBarItem(
++                      icon: Icon(Icons.more_horiz), label: 'More'),
+               ],
+             ),
+     );
+@@ -162,6 +186,7 @@ class _PhoneShell extends StatelessWidget {
+               ListTile(
+                 leading: Icon(d.icon),
+                 title: Text(d.label),
++                trailing: const Icon(Icons.chevron_right),
+                 minTileHeight: 56,
+                 onTap: () {
+                   Navigator.of(sheetContext).pop();
+@@ -175,62 +200,6 @@ class _PhoneShell extends StatelessWidget {
+   }
+ }
+ 
+-class _Brand extends StatelessWidget {
+-  const _Brand({required this.extended});
+-
+-  final bool extended;
+-
+-  @override
+-  Widget build(BuildContext context) {
+-    return Padding(
+-      padding: const EdgeInsets.symmetric(vertical: 16),
+-      child: Row(
+-        mainAxisSize: MainAxisSize.min,
+-        children: [
+-          const Icon(Icons.lunch_dining, color: BBColors.orange, size: 32),
+-          if (extended) ...[
+-            const SizedBox(width: 8),
+-            const Text(
+-              'eazyAccounting',
+-              style: TextStyle(
+-                color: Colors.white,
+-                fontSize: 20,
+-                fontWeight: FontWeight.w700,
+-              ),
+-            ),
+-          ],
+-        ],
+-      ),
+-    );
+-  }
+-}
+-
+-class _TopBar extends StatelessWidget {
+-  const _TopBar({required this.title});
+-
+-  final String title;
+-
+-  @override
+-  Widget build(BuildContext context) {
+-    return Material(
+-      color: BBColors.card,
+-      child: SizedBox(
+-        height: 64,
+-        child: Padding(
+-          padding: const EdgeInsets.only(left: 24, right: 8),
+-          child: Row(
+-            children: [
+-              Text(title, style: Theme.of(context).textTheme.titleLarge),
+-              const Spacer(),
+-              const UserMenuButton(),
+-            ],
+-          ),
+-        ),
+-      ),
+-    );
+-  }
+-}
+-
+ /// Shows who is signed in, their role and business, and signs out.
+ class UserMenuButton extends ConsumerWidget {
+   const UserMenuButton({super.key});
+@@ -243,9 +212,10 @@ class UserMenuButton extends ConsumerWidget {
+       tooltip: 'Account',
+       icon: CircleAvatar(
+         radius: 16,
+-        backgroundColor: BBColors.orange,
+-        foregroundColor: Colors.white,
+-        child: Text(session.user.fullName[0]),
++        backgroundColor: Colors.white,
++        foregroundColor: AppColors.primary,
++        child: Text(session.user.fullName[0],
++            style: const TextStyle(fontWeight: FontWeight.w700)),
+       ),
+       onSelected: (value) {
+         if (value == 'sign_out') ref.read(sessionProvider.notifier).signOut();
+diff --git a/lib/app/theme.dart b/lib/app/theme.dart
+index a7a96f9..b656818 100644
+--- a/lib/app/theme.dart
++++ b/lib/app/theme.dart
+@@ -1,80 +1,259 @@
++import 'package:flutter/cupertino.dart';
+ import 'package:flutter/material.dart';
+ 
+-/// eazyAccounting design tokens (PRD section 5).
+-abstract final class BBColors {
+-  static const charcoal = Color(0xFF171717); // primary
+-  static const orange = Color(0xFFF97316); // secondary / accent
+-  static const background = Color(0xFFF8FAFC);
+-  static const card = Color(0xFFFFFFFF);
+-  static const success = Color(0xFF16A34A);
+-  static const warning = Color(0xFFD97706);
+-  static const error = Color(0xFFDC2626);
+-  static const border = Color(0xFFE2E8F0);
+-  static const muted = Color(0xFF64748B);
++/// eazyAccounting design tokens, taken from the eazyaccount sample app
++/// (`lib/app/utils/constant.dart`, `CustomColors`). Use the semantic names
++/// here instead of raw hex values in screens.
++abstract final class AppColors {
++  // Brand / action
++  static const primary = Color(0xFF1F299C); // actionPrimaryDefault
++  static const primaryHovered = Color(0xFF1C258C);
++  static const primaryPressed = Color(0xFF19217D);
++  static const primaryDisabled = Color(0xFFE4E8EE);
++
++  // Base
++  static const background = Color(0xFFF8FAFC); // baseBackground
++  static const surface = Color(0xFFFFFFFF); // surfaceDefault
++  static const surfaceSubdued = Color(0xFFFAFBFB);
++  static const surfaceHovered = Color(0xFFEDF1F7);
++  static const surfacePrimary = Color(0xFFD9DCFD);
++  static const surfacePrimarySubdued = Color(0xFFF3F4FF);
++  static const surfaceSuccessSubdued = Color(0xFFEBF5EF);
++  static const surfaceWarningSubdued = Color(0xFFFCF7DF);
++  static const surfaceCriticalSubdued = Color(0xFFFEF6F6);
++
++  // Text
++  static const textDefault = Color(0xFF10243D); // baseText
++  static const textSecondary = Color(0xFF5B6F8A);
++  static const textDisabled = Color(0xFF909FB3);
++  static const textBrand = Color(0xFF1B2488);
++
++  // Icons
++  static const iconDefault = Color(0xFF617692);
++  static const iconPrimary = Color(0xFF1F299C);
++
++  // Status
++  static const success = Color(0xFF25834E); // actionSuccessDefault
++  static const warning = Color(0xFFAB8807); // iconWarning
++  static const error = Color(0xFFCB2320); // actionCriticalDefault / deepError
++
++  // Borders
++  static const border = Color(0xFFC9D6E8); // borderDefaultSub / divider
++  static const borderStrong = Color(0xFF9CB0C9); // borderDefault
++  static const inputBorder = Color(0xFFD2DDEC); // grey30
++  static const borderFocus = Color(0xFF2E6DD9);
++}
++
++/// Font families declared in `pubspec.yaml`. Family names are case-sensitive.
++enum AppFonts {
++  roboto('Roboto'),
++  robotoMono('RobotoMono'),
++  openSans('OpenSans');
++
++  const AppFonts(this.family);
++
++  final String family;
+ }
+ 
+-/// Layout breakpoints shared by the shell and responsive screens.
++/// Material window size classes, by available width (same as the sample's
++/// `WindowSize`).
+ abstract final class Breakpoints {
+   /// Below this width: phone layout with bottom navigation.
+   static const compact = 600.0;
+ 
+-  /// At or above this width: full sidebar.
+-  static const expanded = 1024.0;
++  /// At or above this width: tablet landscape / desktop.
++  static const expanded = 900.0;
++
++  /// Widest a single column of content should get on large screens.
++  static const maxContentWidth = 720.0;
++}
++
++/// Centers [child] and caps its width so lines don't stretch across a tablet.
++class ResponsiveCenter extends StatelessWidget {
++  const ResponsiveCenter({
++    required this.child,
++    this.maxWidth = Breakpoints.maxContentWidth,
++    super.key,
++  });
++
++  final Widget child;
++  final double maxWidth;
++
++  @override
++  Widget build(BuildContext context) => Align(
++        alignment: Alignment.topCenter,
++        child: ConstrainedBox(
++          constraints: BoxConstraints(maxWidth: maxWidth),
++          child: child,
++        ),
++      );
+ }
+ 
++OutlineInputBorder _inputBorder(Color color) => OutlineInputBorder(
++      borderRadius: BorderRadius.circular(8),
++      borderSide: BorderSide(color: color),
++    );
++
++/// App-wide theme, following the eazyaccount sample's `AppTheme.defaultTheme`
++/// (Material 2, Roboto, indigo app bar, 12 px cards, 8 px inputs and buttons).
+ ThemeData buildEazyAccountingTheme() {
+-  final scheme = ColorScheme.fromSeed(
+-    seedColor: BBColors.orange,
+-    primary: BBColors.charcoal,
++  final scheme = ColorScheme.fromSwatch(accentColor: AppColors.primary).copyWith(
++    primary: AppColors.primary,
+     onPrimary: Colors.white,
+-    secondary: BBColors.orange,
++    secondary: AppColors.primary,
+     onSecondary: Colors.white,
+-    surface: BBColors.card,
+-    error: BBColors.error,
++    surface: AppColors.surface,
++    onSurface: AppColors.textDefault,
++    error: AppColors.error,
+   );
+ 
+   return ThemeData(
+-    useMaterial3: true,
++    useMaterial3: false,
+     colorScheme: scheme,
+-    scaffoldBackgroundColor: BBColors.background,
+-    appBarTheme: const AppBarTheme(
+-      backgroundColor: BBColors.card,
+-      foregroundColor: BBColors.charcoal,
++    primaryColor: AppColors.primary,
++    scaffoldBackgroundColor: AppColors.background,
++    fontFamily: AppFonts.roboto.family,
++    dividerColor: AppColors.border,
++    dividerTheme: const DividerThemeData(color: AppColors.border, space: 1),
++    // Every automatic AppBar back button uses the iOS chevron, on all platforms.
++    actionIconTheme: ActionIconThemeData(
++      backButtonIconBuilder: (context) => const Icon(CupertinoIcons.back),
++    ),
++    appBarTheme: AppBarTheme(
++      backgroundColor: AppColors.primary,
++      foregroundColor: Colors.white,
+       elevation: 0,
+-      scrolledUnderElevation: 1,
++      titleTextStyle: TextStyle(
++        fontFamily: AppFonts.roboto.family,
++        fontSize: 18,
++        fontWeight: FontWeight.w700,
++        color: Colors.white,
++      ),
+     ),
+     cardTheme: CardThemeData(
+-      color: BBColors.card,
++      color: AppColors.surface,
+       elevation: 0,
+       margin: EdgeInsets.zero,
+       shape: RoundedRectangleBorder(
+         borderRadius: BorderRadius.circular(12),
+-        side: const BorderSide(color: BBColors.border),
++        side: const BorderSide(color: AppColors.border),
++      ),
++    ),
++    textSelectionTheme: const TextSelectionThemeData(
++      cursorColor: AppColors.primary,
++    ),
++    inputDecorationTheme: InputDecorationTheme(
++      isDense: true,
++      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
++      filled: true,
++      fillColor: Colors.white,
++      border: _inputBorder(AppColors.inputBorder),
++      enabledBorder: _inputBorder(AppColors.inputBorder),
++      focusedBorder: _inputBorder(AppColors.inputBorder),
++      errorBorder: _inputBorder(AppColors.error),
++      focusedErrorBorder: _inputBorder(AppColors.error),
++      errorMaxLines: 10,
++    ),
++    // M2 popup items default to titleMedium, which is oversized here.
++    popupMenuTheme: const PopupMenuThemeData(
++      textStyle: TextStyle(
++        fontSize: 16,
++        fontWeight: FontWeight.w400,
++        color: AppColors.textDefault,
++      ),
++    ),
++    // Rows read like the sample's hub lists: 16 px title, 14 px grey subtitle.
++    listTileTheme: const ListTileThemeData(
++      iconColor: AppColors.iconPrimary,
++      titleTextStyle: TextStyle(
++        fontSize: 16,
++        fontWeight: FontWeight.w400,
++        color: AppColors.textDefault,
++        height: 1.3,
++      ),
++      subtitleTextStyle: TextStyle(
++        fontSize: 14,
++        fontWeight: FontWeight.w400,
++        color: AppColors.textSecondary,
++        height: 1.3,
+       ),
+     ),
+     filledButtonTheme: FilledButtonThemeData(
+       style: FilledButton.styleFrom(
+-        backgroundColor: BBColors.orange,
++        backgroundColor: AppColors.primary,
+         foregroundColor: Colors.white,
+         minimumSize: const Size(64, 48), // touch-friendly
++        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+       ),
+     ),
+-    inputDecorationTheme: const InputDecorationTheme(
+-      border: OutlineInputBorder(),
+-      filled: true,
+-      fillColor: BBColors.card,
++    outlinedButtonTheme: OutlinedButtonThemeData(
++      style: OutlinedButton.styleFrom(
++        foregroundColor: AppColors.primary,
++        minimumSize: const Size(64, 48),
++        side: const BorderSide(color: AppColors.primary),
++        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
++      ),
++    ),
++    textButtonTheme: TextButtonThemeData(
++      style: TextButton.styleFrom(
++        foregroundColor: AppColors.primary,
++        textStyle: const TextStyle(fontSize: 16),
++      ),
+     ),
+     navigationRailTheme: const NavigationRailThemeData(
+-      backgroundColor: BBColors.charcoal,
+-      selectedIconTheme: IconThemeData(color: BBColors.orange),
+-      unselectedIconTheme: IconThemeData(color: Colors.white70),
+-      selectedLabelTextStyle: TextStyle(color: Colors.white),
+-      unselectedLabelTextStyle: TextStyle(color: Colors.white70),
+-      indicatorColor: Color(0x33F97316),
++      backgroundColor: AppColors.surface,
++      labelType: NavigationRailLabelType.all,
++      selectedIconTheme: IconThemeData(color: AppColors.primary),
++      unselectedIconTheme: IconThemeData(color: AppColors.iconDefault),
++      selectedLabelTextStyle: TextStyle(
++        fontSize: 14,
++        fontWeight: FontWeight.w700,
++        color: AppColors.primary,
++      ),
++      // Without this M2 falls back to the theme's bodyLarge (20, w900).
++      unselectedLabelTextStyle: TextStyle(
++        fontSize: 14,
++        fontWeight: FontWeight.w400,
++        color: AppColors.iconDefault,
++      ),
+     ),
+-    navigationBarTheme: const NavigationBarThemeData(
+-      backgroundColor: BBColors.card,
+-      indicatorColor: Color(0x33F97316),
++    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
++      type: BottomNavigationBarType.fixed, // 4+ items would default to "shifting"
++      backgroundColor: AppColors.surface,
++      selectedItemColor: AppColors.primary,
++      unselectedItemColor: AppColors.iconDefault,
+     ),
++    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
++    // Type scale from the sample. `height` is a line-height multiplier.
++    textTheme: ThemeData.light().textTheme.copyWith(
++          displayLarge: const TextStyle(
++              fontSize: 48, fontWeight: FontWeight.w900, color: Colors.black, letterSpacing: 0),
++          displayMedium: const TextStyle(
++              fontSize: 24, fontWeight: FontWeight.w900, color: Colors.black, letterSpacing: 0),
++          bodyLarge: const TextStyle(
++              fontSize: 20, fontWeight: FontWeight.w900, color: Colors.black, letterSpacing: 0),
++          bodyMedium: const TextStyle(
++              fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black, letterSpacing: 0),
++          bodySmall: const TextStyle(fontSize: 14, color: Colors.black, letterSpacing: 0),
++          labelSmall: const TextStyle(fontSize: 12, color: Colors.black, letterSpacing: 0),
++          labelMedium: const TextStyle(
++              fontSize: 14, color: Colors.black, fontWeight: FontWeight.w400, height: 1.3),
++          labelLarge: const TextStyle(
++              fontSize: 16,
++              color: AppColors.textDefault,
++              letterSpacing: 0,
++              height: 1.3,
++              fontWeight: FontWeight.w400),
++          titleLarge: const TextStyle(
++              fontSize: 32, color: AppColors.textDefault, letterSpacing: 0, fontWeight: FontWeight.bold),
++          titleMedium: const TextStyle(
++              fontSize: 24, color: AppColors.textDefault, letterSpacing: 0, fontWeight: FontWeight.w700),
++          titleSmall: const TextStyle(
++              fontSize: 20,
++              color: AppColors.textDefault,
++              letterSpacing: 0,
++              fontWeight: FontWeight.w700,
++              height: 1.3),
++        ),
+   );
+ }
+diff --git a/lib/core/ui/stat_tile.dart b/lib/core/ui/stat_tile.dart
+index 0ed50c5..cb0f087 100644
+--- a/lib/core/ui/stat_tile.dart
++++ b/lib/core/ui/stat_tile.dart
+@@ -22,6 +22,8 @@ class StatTile extends StatelessWidget {
+   @override
+   Widget build(BuildContext context) {
+     final text = Theme.of(context).textTheme;
++    // Same anatomy as the sample's SummaryCard: tinted icon chip, grey label,
++    // monospaced figure.
+     return Card(
+       child: Padding(
+         padding: const EdgeInsets.all(16),
+@@ -31,27 +33,50 @@ class StatTile extends StatelessWidget {
+             Row(
+               children: [
+                 if (icon != null) ...[
+-                  Icon(icon, size: 18, color: BBColors.orange),
+-                  const SizedBox(width: 6),
++                  Container(
++                    padding: const EdgeInsets.all(6),
++                    decoration: BoxDecoration(
++                      color: AppColors.surfacePrimarySubdued,
++                      borderRadius: BorderRadius.circular(8),
++                    ),
++                    child: Icon(icon, size: 18, color: AppColors.iconPrimary),
++                  ),
++                  const SizedBox(width: 8),
+                 ],
+                 Expanded(
+-                  child: Text(label,
+-                      style: text.labelLarge?.copyWith(color: BBColors.muted)),
++                  child: Text(
++                    label,
++                    maxLines: 1,
++                    overflow: TextOverflow.ellipsis,
++                    style: text.labelLarge?.copyWith(
++                      color: AppColors.textSecondary,
++                      fontSize: 14,
++                      fontWeight: FontWeight.w500,
++                    ),
++                  ),
+                 ),
+               ],
+             ),
+-            const SizedBox(height: 8),
+-            Text(
+-              value,
+-              style: text.headlineSmall?.copyWith(
+-                fontWeight: FontWeight.w700,
+-                color: valueColor ?? BBColors.charcoal,
++            const SizedBox(height: 12),
++            // Scale down rather than wrap when a large figure doesn't fit.
++            FittedBox(
++              fit: BoxFit.scaleDown,
++              alignment: Alignment.centerLeft,
++              child: Text(
++                value,
++                maxLines: 1,
++                style: text.titleMedium?.copyWith(
++                  fontSize: 20,
++                  fontFamily: AppFonts.robotoMono.family,
++                  color: valueColor ?? AppColors.textDefault,
++                ),
+               ),
+             ),
+             if (caption != null) ...[
+               const SizedBox(height: 4),
+               Text(caption!,
+-                  style: text.bodySmall?.copyWith(color: BBColors.muted)),
++                  style: text.labelMedium
++                      ?.copyWith(color: AppColors.textSecondary)),
+             ],
+           ],
+         ),
+diff --git a/lib/core/ui/state_views.dart b/lib/core/ui/state_views.dart
+index 20fc97c..df89ab8 100644
+--- a/lib/core/ui/state_views.dart
++++ b/lib/core/ui/state_views.dart
+@@ -18,7 +18,7 @@ class LoadingView extends StatelessWidget {
+           const CircularProgressIndicator(),
+           if (message != null) ...[
+             const SizedBox(height: 16),
+-            Text(message!, style: const TextStyle(color: BBColors.muted)),
++            Text(message!, style: const TextStyle(color: AppColors.textSecondary)),
+           ],
+         ],
+       ),
+@@ -49,14 +49,14 @@ class EmptyView extends StatelessWidget {
+         child: Column(
+           mainAxisSize: MainAxisSize.min,
+           children: [
+-            Icon(icon, size: 48, color: BBColors.muted),
++            Icon(icon, size: 48, color: AppColors.textSecondary),
+             const SizedBox(height: 12),
+             Text(title, style: text.titleMedium, textAlign: TextAlign.center),
+             if (message != null) ...[
+               const SizedBox(height: 8),
+               Text(
+                 message!,
+-                style: text.bodyMedium?.copyWith(color: BBColors.muted),
++                style: text.bodyMedium?.copyWith(color: AppColors.textSecondary),
+                 textAlign: TextAlign.center,
+               ),
+             ],
+@@ -97,7 +97,7 @@ void showResultSnackBar(BuildContext context, String message,
+   ScaffoldMessenger.of(context).showSnackBar(
+     SnackBar(
+       content: Text(message),
+-      backgroundColor: isError ? BBColors.error : BBColors.success,
++      backgroundColor: isError ? AppColors.error : AppColors.success,
+     ),
+   );
+ }
+diff --git a/lib/features/accounting/presentation/accounting_page.dart b/lib/features/accounting/presentation/accounting_page.dart
+index 0cbae65..6d486c7 100644
+--- a/lib/features/accounting/presentation/accounting_page.dart
++++ b/lib/features/accounting/presentation/accounting_page.dart
+@@ -168,7 +168,7 @@ class _Statement extends StatelessWidget {
+         constraints: const BoxConstraints(maxWidth: 720),
+         child: ListView(padding: const EdgeInsets.all(16), children: [
+           Text(title, style: theme.textTheme.titleLarge),
+-          Text(subtitle, style: theme.textTheme.bodyMedium?.copyWith(color: BBColors.muted)),
++          Text(subtitle, style: theme.textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary)),
+           const SizedBox(height: 12),
+           for (final r in rows)
+             switch (r) {
+@@ -181,9 +181,9 @@ class _Statement extends StatelessWidget {
+                   decoration: r.total
+                       ? BoxDecoration(
+                           border: Border(
+-                          top: const BorderSide(color: BBColors.border),
++                          top: const BorderSide(color: AppColors.border),
+                           bottom: r.double
+-                              ? const BorderSide(color: BBColors.charcoal, width: 3)
++                              ? const BorderSide(color: AppColors.textDefault, width: 3)
+                               : BorderSide.none,
+                         ))
+                       : null,
+@@ -207,7 +207,7 @@ class _Statement extends StatelessWidget {
+ }
+ 
+ Widget _check(bool ok, String good, String bad) => Row(children: [
+-      Icon(ok ? Icons.check_circle : Icons.error, color: ok ? BBColors.success : BBColors.error, size: 20),
++      Icon(ok ? Icons.check_circle : Icons.error, color: ok ? AppColors.success : AppColors.error, size: 20),
+       const SizedBox(width: 8),
+       Expanded(child: Text(ok ? good : bad)),
+     ]);
+@@ -346,7 +346,7 @@ class _Cells extends StatelessWidget {
+   Widget build(BuildContext context) {
+     final style = TextStyle(
+       fontWeight: header ? FontWeight.w600 : null,
+-      color: header ? BBColors.muted : null,
++      color: header ? AppColors.textSecondary : null,
+       fontFeatures: const [FontFeature.tabularFigures()],
+     );
+     return Padding(
+diff --git a/lib/features/accounting/presentation/journal_dialogs.dart b/lib/features/accounting/presentation/journal_dialogs.dart
+index 1ba0050..19badbb 100644
+--- a/lib/features/accounting/presentation/journal_dialogs.dart
++++ b/lib/features/accounting/presentation/journal_dialogs.dart
+@@ -45,7 +45,7 @@ mixin _Submit<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+       ? const SizedBox.shrink()
+       : Padding(
+           padding: const EdgeInsets.only(top: 12),
+-          child: Text(error!, style: const TextStyle(color: BBColors.error)),
++          child: Text(error!, style: const TextStyle(color: AppColors.error)),
+         );
+ 
+   Widget dateField(DateTime value, ValueChanged<DateTime> onChanged, {String label = 'Date'}) =>
+diff --git a/lib/features/auth/presentation/login_page.dart b/lib/features/auth/presentation/login_page.dart
+index 294d096..c60edee 100644
+--- a/lib/features/auth/presentation/login_page.dart
++++ b/lib/features/auth/presentation/login_page.dart
+@@ -41,7 +41,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
+             child: Column(
+               crossAxisAlignment: CrossAxisAlignment.stretch,
+               children: [
+-                const Icon(Icons.lunch_dining, size: 56, color: BBColors.orange),
++                const Icon(Icons.lunch_dining, size: 56, color: AppColors.primary),
+                 const SizedBox(height: 8),
+                 Text('eazyAccounting',
+                     textAlign: TextAlign.center,
+@@ -49,7 +49,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
+                 const SizedBox(height: 24),
+                 if (repo.isDemo) ...[
+                   Card(
+-                    color: const Color(0xFFFFF7ED),
++                    color: AppColors.surfacePrimarySubdued,
+                     child: Padding(
+                       padding: const EdgeInsets.all(12),
+                       child: Text(
+@@ -68,7 +68,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
+                         child: ListTile(
+                           minTileHeight: 64,
+                           leading: CircleAvatar(
+-                            backgroundColor: BBColors.charcoal,
++                            backgroundColor: AppColors.textDefault,
+                             foregroundColor: Colors.white,
+                             child: Text(s.role.label[0]),
+                           ),
+diff --git a/lib/features/dashboard/presentation/dashboard_page.dart b/lib/features/dashboard/presentation/dashboard_page.dart
+index e9ce1cd..695adfb 100644
+--- a/lib/features/dashboard/presentation/dashboard_page.dart
++++ b/lib/features/dashboard/presentation/dashboard_page.dart
+@@ -73,7 +73,7 @@ class DashboardPage extends ConsumerWidget {
+             const Text(
+               'Money figures come from the posted ledger. Supplier payments '
+               'appear when Suppliers are built.',
+-              style: TextStyle(color: BBColors.muted),
++              style: TextStyle(color: AppColors.textSecondary),
+             ),
+           ],
+         ),
+@@ -108,7 +108,7 @@ class DashboardPage extends ConsumerWidget {
+         ),
+       ];
+ 
+-  static Color? _profitColor(Money m) => m.isNegative ? BBColors.error : null;
++  static Color? _profitColor(Money m) => m.isNegative ? AppColors.error : null;
+ 
+   static String _percent(Decimal? p) => p == null ? '—' : '${p.toStringAsFixed(1)}%';
+ }
+@@ -184,7 +184,7 @@ class _TrendCard extends StatelessWidget {
+         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+           Text('Sales, last 7 days', style: text.titleSmall),
+           Text('Net sales per day, from the ledger',
+-              style: text.bodySmall?.copyWith(color: BBColors.muted)),
++              style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
+           const SizedBox(height: 16),
+           Semantics(
+             label: 'Net sales per day: ${[
+@@ -218,18 +218,18 @@ class _TrendCard extends StatelessWidget {
+                               constraints: const BoxConstraints(maxWidth: 40),
+                               decoration: BoxDecoration(
+                                 color: i == trend.length - 1
+-                                    ? BBColors.orange
+-                                    : BBColors.orange.withValues(alpha: 0.55),
++                                    ? AppColors.primary
++                                    : AppColors.primary.withValues(alpha: 0.55),
+                                 borderRadius:
+                                     const BorderRadius.vertical(top: Radius.circular(4)),
+                               ),
+                             ),
+                           ),
+                         ),
+-                        Container(height: 1, color: BBColors.border),
++                        Container(height: 1, color: AppColors.border),
+                         const SizedBox(height: 4),
+                         Text(weekday.format(trend[i].day),
+-                            style: text.labelSmall?.copyWith(color: BBColors.muted)),
++                            style: text.labelSmall?.copyWith(color: AppColors.textSecondary)),
+                       ]),
+                     ),
+                   ),
+@@ -263,7 +263,7 @@ class _StockAlertsCard extends ConsumerWidget {
+               Text('Stock alerts', style: Theme.of(context).textTheme.titleMedium),
+               const SizedBox(width: 8),
+               if (alerts.isNotEmpty)
+-                Text('${alerts.length}', style: const TextStyle(color: BBColors.muted)),
++                Text('${alerts.length}', style: const TextStyle(color: AppColors.textSecondary)),
+               const Spacer(),
+               TextButton(
+                 onPressed: () => context.go('/inventory'),
+@@ -272,7 +272,7 @@ class _StockAlertsCard extends ConsumerWidget {
+             ]),
+             if (alerts.isEmpty)
+               const Text('Nothing is low, out or about to expire.',
+-                  style: TextStyle(color: BBColors.muted)),
++                  style: TextStyle(color: AppColors.textSecondary)),
+             for (final a in alerts.take(6))
+               Padding(
+                 padding: const EdgeInsets.symmetric(vertical: 4),
+@@ -283,7 +283,7 @@ class _StockAlertsCard extends ConsumerWidget {
+                 ]),
+               ),
+             if (alerts.length > 6)
+-              Text('and ${alerts.length - 6} more', style: const TextStyle(color: BBColors.muted)),
++              Text('and ${alerts.length - 6} more', style: const TextStyle(color: AppColors.textSecondary)),
+           ]),
+         ),
+       ),
+diff --git a/lib/features/expenses/presentation/expenses_page.dart b/lib/features/expenses/presentation/expenses_page.dart
+index 245095e..417c5b3 100644
+--- a/lib/features/expenses/presentation/expenses_page.dart
++++ b/lib/features/expenses/presentation/expenses_page.dart
+@@ -138,9 +138,9 @@ class ExpenseStatusChip extends StatelessWidget {
+   @override
+   Widget build(BuildContext context) {
+     final color = switch (status) {
+-      ExpenseStatus.pendingApproval => BBColors.warning,
+-      ExpenseStatus.approved => BBColors.success,
+-      ExpenseStatus.rejected || ExpenseStatus.reversed => BBColors.muted,
++      ExpenseStatus.pendingApproval => AppColors.warning,
++      ExpenseStatus.approved => AppColors.success,
++      ExpenseStatus.rejected || ExpenseStatus.reversed => AppColors.textSecondary,
+     };
+     return Container(
+       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+@@ -299,7 +299,7 @@ class _ExpenseFormDialogState extends ConsumerState<ExpenseFormDialog> {
+             ),
+             if (_error != null) ...[
+               const SizedBox(height: 12),
+-              Text(_error!, style: const TextStyle(color: BBColors.error)),
++              Text(_error!, style: const TextStyle(color: AppColors.error)),
+             ],
+           ]),
+         ),
+@@ -392,7 +392,7 @@ class _ExpenseDetailDialogState extends ConsumerState<_ExpenseDetailDialog> {
+           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+             SizedBox(
+                 width: 120,
+-                child: Text(label, style: const TextStyle(color: BBColors.muted))),
++                child: Text(label, style: const TextStyle(color: AppColors.textSecondary))),
+             Expanded(child: Text(value)),
+           ]),
+         );
+@@ -415,7 +415,7 @@ class _ExpenseDetailDialogState extends ConsumerState<_ExpenseDetailDialog> {
+           if (e.rejectionReason != null) row('Rejected because', e.rejectionReason!),
+           if (_error != null) ...[
+             const SizedBox(height: 8),
+-            Text(_error!, style: const TextStyle(color: BBColors.error)),
++            Text(_error!, style: const TextStyle(color: AppColors.error)),
+           ],
+         ]),
+       ),
+diff --git a/lib/features/inventory/presentation/inventory_page.dart b/lib/features/inventory/presentation/inventory_page.dart
+index 6b19f3a..c279bde 100644
+--- a/lib/features/inventory/presentation/inventory_page.dart
++++ b/lib/features/inventory/presentation/inventory_page.dart
+@@ -92,7 +92,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
+                     for (final a in InventoryAccount.values)
+                       '${a.label} ${(valuation[a] ?? Money.zero).format()}',
+                   ].join(' · '),
+-                  style: const TextStyle(color: BBColors.muted),
++                  style: const TextStyle(color: AppColors.textSecondary),
+                 ),
+             ],
+           ),
+@@ -164,7 +164,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
+                                 Text(qtyWithUnit(i.stock.quantity, i.baseUnit),
+                                     style: const TextStyle(fontWeight: FontWeight.w600)),
+                                 Text(i.stock.value.format(),
+-                                    style: const TextStyle(color: BBColors.muted, fontSize: 12)),
++                                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                               ],
+                             ),
+                           ]),
+@@ -215,8 +215,8 @@ IconData alertIcon(AlertType t) => switch (t) {
+     };
+ 
+ Color alertColor(AlertType t) => switch (t) {
+-      AlertType.outOfStock || AlertType.expired => BBColors.error,
+-      AlertType.lowStock || AlertType.expiring => BBColors.warning,
++      AlertType.outOfStock || AlertType.expired => AppColors.error,
++      AlertType.lowStock || AlertType.expiring => AppColors.warning,
+     };
+ 
+ class StockStatusChip extends StatelessWidget {
+@@ -227,9 +227,9 @@ class StockStatusChip extends StatelessWidget {
+   @override
+   Widget build(BuildContext context) {
+     final color = switch (status) {
+-      StockStatus.ok => BBColors.success,
+-      StockStatus.low => BBColors.warning,
+-      StockStatus.out => BBColors.error,
++      StockStatus.ok => AppColors.success,
++      StockStatus.low => AppColors.warning,
++      StockStatus.out => AppColors.error,
+     };
+     return Container(
+       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+@@ -305,7 +305,7 @@ class IngredientDetailPage extends ConsumerWidget {
+           if (live.isEmpty)
+             const Padding(
+               padding: EdgeInsets.symmetric(vertical: 8),
+-              child: Text('No batches with stock left.', style: TextStyle(color: BBColors.muted)),
++              child: Text('No batches with stock left.', style: TextStyle(color: AppColors.textSecondary)),
+             ),
+           for (final b in live)
+             ListTile(
+@@ -335,7 +335,7 @@ class _Figure extends StatelessWidget {
+         crossAxisAlignment: CrossAxisAlignment.start,
+         mainAxisSize: MainAxisSize.min,
+         children: [
+-          Text(label, style: const TextStyle(color: BBColors.muted, fontSize: 12)),
++          Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+           Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+         ],
+       );
+@@ -388,8 +388,8 @@ class _MovementList extends ConsumerWidget {
+                   Text('$sign${qtyWithUnit(m.quantity, unit)}',
+                       style: TextStyle(
+                           fontWeight: FontWeight.w600,
+-                          color: m.quantity < Decimal.zero ? BBColors.error : BBColors.success)),
+-                  Text(m.cost.format(), style: const TextStyle(color: BBColors.muted, fontSize: 12)),
++                          color: m.quantity < Decimal.zero ? AppColors.error : AppColors.success)),
++                  Text(m.cost.format(), style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                 ],
+               ),
+             );
+@@ -434,7 +434,7 @@ mixin _Submit<T extends ConsumerStatefulWidget> on ConsumerState<T> {
+       ? const SizedBox.shrink()
+       : Padding(
+           padding: const EdgeInsets.only(top: 12),
+-          child: Text(error!, style: const TextStyle(color: BBColors.error)),
++          child: Text(error!, style: const TextStyle(color: AppColors.error)),
+         );
+ }
+ 
+@@ -527,7 +527,7 @@ class _StockInDialogState extends ConsumerState<StockInDialog> with _Submit {
+             if (_preview case final p?)
+               Padding(
+                 padding: const EdgeInsets.only(top: 8),
+-                child: Text(p, style: const TextStyle(color: BBColors.muted)),
++                child: Text(p, style: const TextStyle(color: AppColors.textSecondary)),
+               ),
+             const SizedBox(height: 8),
+             DropdownButtonFormField<ExpensePaidFrom>(
+@@ -650,7 +650,7 @@ class _CountDialogState extends ConsumerState<CountDialog> with _Submit {
+                 diff < Decimal.zero
+                     ? '${qtyWithUnit(-diff, i.baseUnit)} missing; posted as shrinkage.'
+                     : '${qtyWithUnit(diff, i.baseUnit)} more than the books; added at average cost.',
+-                style: const TextStyle(color: BBColors.muted),
++                style: const TextStyle(color: AppColors.textSecondary),
+               ),
+             ),
+           TextField(
+diff --git a/lib/features/inventory/presentation/recipe_dialog.dart b/lib/features/inventory/presentation/recipe_dialog.dart
+index 5298fa2..0a297f0 100644
+--- a/lib/features/inventory/presentation/recipe_dialog.dart
++++ b/lib/features/inventory/presentation/recipe_dialog.dart
+@@ -154,7 +154,7 @@ class _RecipeDialogState extends ConsumerState<RecipeDialog> {
+                     _version == null
+                         ? 'No recipe yet. Sales of this product will not use stock until you add one.'
+                         : 'Version $_version. Saving makes a new version; past sales keep theirs.',
+-                    style: const TextStyle(color: BBColors.muted),
++                    style: const TextStyle(color: AppColors.textSecondary),
+                   ),
+                   const SizedBox(height: 8),
+                   for (var n = 0; n < lines.length; n++)
+@@ -220,11 +220,11 @@ class _RecipeDialogState extends ConsumerState<RecipeDialog> {
+                     style: const TextStyle(fontWeight: FontWeight.w600),
+                   ),
+                   const Text('At current average ingredient costs.',
+-                      style: TextStyle(color: BBColors.muted, fontSize: 12)),
++                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                   if (_error != null)
+                     Padding(
+                       padding: const EdgeInsets.only(top: 12),
+-                      child: Text(_error!, style: const TextStyle(color: BBColors.error)),
++                      child: Text(_error!, style: const TextStyle(color: AppColors.error)),
+                     ),
+                 ]),
+               ),
+diff --git a/lib/features/products/presentation/products_page.dart b/lib/features/products/presentation/products_page.dart
+index 216f2f8..026d1ad 100644
+--- a/lib/features/products/presentation/products_page.dart
++++ b/lib/features/products/presentation/products_page.dart
+@@ -56,7 +56,7 @@ class ProductsPage extends ConsumerWidget {
+                 Text(c.name, style: Theme.of(context).textTheme.titleMedium),
+                 const SizedBox(width: 8),
+                 Text(revenueAccountChoices[c.revenueAccountCode] ?? '',
+-                    style: const TextStyle(color: BBColors.muted)),
++                    style: const TextStyle(color: AppColors.textSecondary)),
+                 IconButton(
+                   tooltip: 'Rename ${c.name}',
+                   icon: const Icon(Icons.edit_outlined, size: 18),
+@@ -254,7 +254,7 @@ class _ProductDialogState extends ConsumerState<ProductDialog> {
+       actions: [
+         if (widget.product != null)
+           TextButton(
+-            style: TextButton.styleFrom(foregroundColor: BBColors.error),
++            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+             onPressed: _busy ? null : _delete,
+             child: const Text('Remove'),
+           ),
+diff --git a/lib/features/sales/presentation/payment_dialog.dart b/lib/features/sales/presentation/payment_dialog.dart
+index 0182339..e2c1bcd 100644
+--- a/lib/features/sales/presentation/payment_dialog.dart
++++ b/lib/features/sales/presentation/payment_dialog.dart
+@@ -86,12 +86,12 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
+             mainAxisSize: MainAxisSize.min,
+             crossAxisAlignment: CrossAxisAlignment.stretch,
+             children: [
+-              Text('Amount due', style: text.labelLarge?.copyWith(color: BBColors.muted)),
++              Text('Amount due', style: text.labelLarge?.copyWith(color: AppColors.textSecondary)),
+               Text(t.total.format(),
+                   style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+               if (!t.roundingAdjustment.isZero)
+                 Text('Includes ${t.roundingAdjustment.format()} cash rounding',
+-                    style: text.bodySmall?.copyWith(color: BBColors.muted)),
++                    style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
+               const SizedBox(height: 16),
+               Wrap(spacing: 8, runSpacing: 8, children: [
+                 for (final m in PaymentMethod.values)
+@@ -128,13 +128,13 @@ class _PaymentDialogState extends ConsumerState<PaymentDialog> {
+                       ? 'Change ${(tendered - t.total).format()}'
+                       : 'Enter at least ${t.total.format()}',
+                   style: text.titleMedium?.copyWith(
+-                      color: enough ? BBColors.success : BBColors.muted,
++                      color: enough ? AppColors.success : AppColors.textSecondary,
+                       fontWeight: FontWeight.w600),
+                 ),
+               ],
+               if (_error != null) ...[
+                 const SizedBox(height: 12),
+-                Text(_error!, style: const TextStyle(color: BBColors.error)),
++                Text(_error!, style: const TextStyle(color: AppColors.error)),
+               ],
+             ],
+           ),
+diff --git a/lib/features/sales/presentation/pos_view.dart b/lib/features/sales/presentation/pos_view.dart
+index ef2a71a..cbc8d1f 100644
+--- a/lib/features/sales/presentation/pos_view.dart
++++ b/lib/features/sales/presentation/pos_view.dart
+@@ -174,7 +174,7 @@ class _ProductTile extends StatelessWidget {
+       margin: EdgeInsets.zero,
+       shape: RoundedRectangleBorder(
+         borderRadius: BorderRadius.circular(10),
+-        side: BorderSide(color: inCart > 0 ? BBColors.orange : BBColors.border, width: 1.5),
++        side: BorderSide(color: inCart > 0 ? AppColors.primary : AppColors.border, width: 1.5),
+       ),
+       child: InkWell(
+         borderRadius: BorderRadius.circular(10),
+@@ -189,7 +189,7 @@ class _ProductTile extends StatelessWidget {
+                     maxLines: 2,
+                     overflow: TextOverflow.ellipsis,
+                     style: text.titleSmall
+-                        ?.copyWith(color: onTap == null ? BBColors.muted : null)),
++                        ?.copyWith(color: onTap == null ? AppColors.textSecondary : null)),
+               ),
+               Row(
+                 children: [
+@@ -197,14 +197,14 @@ class _ProductTile extends StatelessWidget {
+                     child: Text(
+                       onTap == null ? 'Sold out' : product.sellingPrice.format(),
+                       style: text.labelLarge?.copyWith(
+-                          color: onTap == null ? BBColors.muted : BBColors.charcoal,
++                          color: onTap == null ? AppColors.textSecondary : AppColors.textDefault,
+                           fontWeight: FontWeight.w700),
+                     ),
+                   ),
+                   if (inCart > 0)
+                     CircleAvatar(
+                       radius: 11,
+-                      backgroundColor: BBColors.orange,
++                      backgroundColor: AppColors.primary,
+                       child: Text('$inCart',
+                           style: const TextStyle(fontSize: 12, color: Colors.white)),
+                     ),
+@@ -262,7 +262,7 @@ class CartPanel extends ConsumerWidget {
+     final t = totalsFor(cart, tax);
+ 
+     return Material(
+-      color: BBColors.card,
++      color: AppColors.surface,
+       child: Column(
+         crossAxisAlignment: CrossAxisAlignment.stretch,
+         children: [
+@@ -325,7 +325,7 @@ class CartPanel extends ConsumerWidget {
+                   if (t.error != null)
+                     Padding(
+                       padding: const EdgeInsets.only(bottom: 8),
+-                      child: Text(t.error!, style: const TextStyle(color: BBColors.error)),
++                      child: Text(t.error!, style: const TextStyle(color: AppColors.error)),
+                     ),
+                   Align(
+                     alignment: Alignment.centerLeft,
+diff --git a/lib/features/sales/presentation/receipt_dialog.dart b/lib/features/sales/presentation/receipt_dialog.dart
+index ea4b550..b4a1310 100644
+--- a/lib/features/sales/presentation/receipt_dialog.dart
++++ b/lib/features/sales/presentation/receipt_dialog.dart
+@@ -26,7 +26,7 @@ class ReceiptDialog extends StatelessWidget {
+                 child: Text(
+                   'Stock ran short of ${sale.stockShortages.join(', ')}. The sale went through; '
+                   'ask a manager to check the count.',
+-                  style: const TextStyle(color: BBColors.warning),
++                  style: const TextStyle(color: AppColors.warning),
+                 ),
+               ),
+           ]),
+@@ -56,7 +56,7 @@ class SaleSummary extends StatelessWidget {
+       children: [
+         Text(sale.saleNo, style: text.titleMedium),
+         Text('$when · ${sale.cashierName}',
+-            style: text.bodySmall?.copyWith(color: BBColors.muted)),
++            style: text.bodySmall?.copyWith(color: AppColors.textSecondary)),
+         const Divider(height: 24),
+         for (final l in sale.lines)
+           Padding(
+@@ -68,7 +68,7 @@ class SaleSummary extends StatelessWidget {
+                   Text(l.productName),
+                   if (l.refundedQuantity > 0)
+                     Text('${l.refundedQuantity} refunded',
+-                        style: text.bodySmall?.copyWith(color: BBColors.warning)),
++                        style: text.bodySmall?.copyWith(color: AppColors.warning)),
+                 ]),
+               ),
+               Text(l.gross.format()),
+diff --git a/lib/features/sales/presentation/sale_detail_page.dart b/lib/features/sales/presentation/sale_detail_page.dart
+index 99802ba..8a3a819 100644
+--- a/lib/features/sales/presentation/sale_detail_page.dart
++++ b/lib/features/sales/presentation/sale_detail_page.dart
+@@ -57,7 +57,7 @@ class SaleDetailPage extends ConsumerWidget {
+                     Padding(
+                       padding: const EdgeInsets.only(top: 8),
+                       child: Text('Voided: ${s.voidReason}',
+-                          style: const TextStyle(color: BBColors.error)),
++                          style: const TextStyle(color: AppColors.error)),
+                     ),
+                   if (d.refunds.isNotEmpty) ...[
+                     const SizedBox(height: 16),
+@@ -83,7 +83,7 @@ class SaleDetailPage extends ConsumerWidget {
+                       ),
+                     if (canVoid)
+                       OutlinedButton.icon(
+-                        style: OutlinedButton.styleFrom(foregroundColor: BBColors.error),
++                        style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
+                         icon: const Icon(Icons.block),
+                         label: const Text('Void sale'),
+                         onPressed: () => showDialog<void>(
+@@ -209,7 +209,7 @@ class _VoidDialogState extends ConsumerState<_VoidDialog> {
+               reason: _reason, pin: _pin, needsPin: needsPin, onChanged: () => setState(() {})),
+           if (_error != null) ...[
+             const SizedBox(height: 12),
+-            Text(_error!, style: const TextStyle(color: BBColors.error)),
++            Text(_error!, style: const TextStyle(color: AppColors.error)),
+           ],
+         ]),
+       ),
+@@ -217,7 +217,7 @@ class _VoidDialogState extends ConsumerState<_VoidDialog> {
+         TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+         FilledButton(
+           key: const ValueKey('confirm-void'),
+-          style: FilledButton.styleFrom(backgroundColor: BBColors.error),
++          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+           onPressed: _busy || _reason.text.trim().isEmpty ? null : _submit,
+           child: const Text('Void'),
+         ),
+@@ -329,7 +329,7 @@ class _RefundDialogState extends ConsumerState<_RefundDialog> {
+                 reason: _reason, pin: _pin, needsPin: needsPin, onChanged: () => setState(() {})),
+             if ((_error ?? quoteError) != null) ...[
+               const SizedBox(height: 12),
+-              Text((_error ?? quoteError)!, style: const TextStyle(color: BBColors.error)),
++              Text((_error ?? quoteError)!, style: const TextStyle(color: AppColors.error)),
+             ],
+           ]),
+         ),
+diff --git a/lib/features/sales/presentation/sales_history_view.dart b/lib/features/sales/presentation/sales_history_view.dart
+index f4040a6..02c9c64 100644
+--- a/lib/features/sales/presentation/sales_history_view.dart
++++ b/lib/features/sales/presentation/sales_history_view.dart
+@@ -127,9 +127,9 @@ class SaleStatusChip extends StatelessWidget {
+   @override
+   Widget build(BuildContext context) {
+     final color = switch (status) {
+-      SaleStatus.completed => BBColors.success,
+-      SaleStatus.voided => BBColors.error,
+-      SaleStatus.partiallyRefunded || SaleStatus.refunded => BBColors.warning,
++      SaleStatus.completed => AppColors.success,
++      SaleStatus.voided => AppColors.error,
++      SaleStatus.partiallyRefunded || SaleStatus.refunded => AppColors.warning,
+     };
+     return Container(
+       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+diff --git a/lib/features/settings/presentation/settings_page.dart b/lib/features/settings/presentation/settings_page.dart
+index 835860d..f668fd2 100644
+--- a/lib/features/settings/presentation/settings_page.dart
++++ b/lib/features/settings/presentation/settings_page.dart
+@@ -41,7 +41,7 @@ class SettingsPage extends ConsumerWidget {
+         const Text(
+           'The owner always has full access. Changes apply immediately and '
+           'are recorded in the audit log.',
+-          style: TextStyle(color: BBColors.muted),
++          style: TextStyle(color: AppColors.textSecondary),
+         ),
+         const SizedBox(height: 8),
+         Card(
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 6f21127..31278ff 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -65,6 +65,28 @@ flutter:
+   # the material Icons class.
+   uses-material-design: true
+ 
++  # Same bundled fonts as the eazyaccount sample app (see lib/app/theme.dart, AppFonts).
++  fonts:
++    - family: Roboto
++      fonts:
++        - asset: assets/fonts/Roboto-Regular.ttf
++        - asset: assets/fonts/Roboto-Medium.ttf
++          weight: 500
++        - asset: assets/fonts/Roboto-Bold.ttf
++          weight: 700
++        - asset: assets/fonts/Roboto-Black.ttf
++          weight: 900
++    - family: OpenSans
++      fonts:
++        - asset: assets/fonts/OpenSans-Regular.ttf
++        - asset: assets/fonts/OpenSans-Bold.ttf
++          weight: 700
++    - family: RobotoMono
++      fonts:
++        - asset: assets/fonts/RobotoMono-Regular.ttf
++        - asset: assets/fonts/RobotoMono-Bold.ttf
++          weight: 700
++
+   # To add assets to your application, add an assets section, like this:
+   # assets:
+   #   - images/a_dot_burr.jpeg
+diff --git a/test/app/app_shell_test.dart b/test/app/app_shell_test.dart
+index 3d5c04e..26c9010 100644
+--- a/test/app/app_shell_test.dart
++++ b/test/app/app_shell_test.dart
+@@ -65,7 +65,7 @@ void main() {
+     await signInAs(tester, 'Cashier');
+ 
+     expect(find.text('Register'), findsOneWidget);
+-    expect(find.byType(NavigationBar), findsNothing);
++    expect(find.byType(BottomNavigationBar), findsNothing);
+     expect(find.text('Dashboard'), findsNothing);
+   });
+ 
+@@ -74,7 +74,7 @@ void main() {
+     await pumpAt(tester, const Size(390, 800));
+     await signInAs(tester, 'Owner');
+ 
+-    expect(find.byType(NavigationBar), findsOneWidget);
++    expect(find.byType(BottomNavigationBar), findsOneWidget);
+     await tester.tap(find.text('More'));
+     await tester.pumpAndSettle();
+     await tester.tap(find.text('Accounting'));
+@@ -82,7 +82,7 @@ void main() {
+     expect(find.text('Statement of profit or loss'), findsOneWidget);
+   });
+ 
+-  testWidgets('tablet shows a collapsed rail without the brand name',
++  testWidgets('tablet shows the rail without the brand name',
+       (tester) async {
+     await pumpAt(tester, const Size(800, 1000));
+     await signInAs(tester, 'Owner');

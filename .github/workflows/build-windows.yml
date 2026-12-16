@@ -1,0 +1,69 @@
+# Builds the EazyAccounting Windows app (.exe + its DLLs and data folder)
+# and uploads it as a downloadable zip.
+#
+# Run it from GitHub: Actions tab -> "Build Windows" -> "Run workflow".
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   SUPABASE_URL              e.g. https://YOUR-PROJECT-REF.supabase.co
+#   SUPABASE_PUBLISHABLE_KEY  the publishable key only, never service_role/secret
+name: Build Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter (same version as .fvmrc)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.0
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate localized strings
+        run: flutter gen-l10n
+
+      - name: Write Supabase config from secrets
+        shell: pwsh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if (-not $env:SUPABASE_URL -or -not $env:SUPABASE_PUBLISHABLE_KEY) {
+            Write-Error "Missing SUPABASE_URL or SUPABASE_PUBLISHABLE_KEY repository secret."
+            exit 1
+          }
+          New-Item -ItemType Directory -Force -Path config | Out-Null
+          @{
+            SUPABASE_URL             = $env:SUPABASE_URL
+            SUPABASE_PUBLISHABLE_KEY = $env:SUPABASE_PUBLISHABLE_KEY
+            SKIP_LOGIN               = "false"
+          } | ConvertTo-Json | Set-Content -Path config/supabase.json -Encoding utf8
+
+      - name: Build Windows release
+        run: flutter build windows --release --dart-define-from-file=config/supabase.json
+
+      - name: Upload EazyAccounting-windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: EazyAccounting-windows
+          path: build/windows/x64/runner/Release/
+          retention-days: 7
+          if-no-files-found: error

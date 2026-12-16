@@ -1,23 +1,16 @@
-# eazyAccounting
+# upsi_accounting
 
-Burger restaurant management and accounting system (sales, inventory, expenses,
-double-entry accounting, reports). Currency: Malaysian Ringgit (RM).
+A new Flutter project.
 
-- Plan, schema and roadmap: [docs/PLAN.md](docs/PLAN.md)
-- Database notes: [supabase/README.md](supabase/README.md)
+## Getting Started
 
-## Stack
+This project is a starting point for a Flutter application.
 
-Flutter 3.41.0 (pinned with fvm) for Android phone/tablet and Windows, with
-Supabase (Postgres, Auth, Storage) as the backend.
+A few resources to get you started if this is your first Flutter project:
 
-## Run
+- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
+- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
 
-```powershell
-fvm flutter pub get
-fvm flutter test
-fvm flutter run -d windows --dart-define-from-file=env.json
-```
-
-Copy `env.example.json` to `env.json` and fill in the Supabase URL and anon key.
-`env.json` is git-ignored. Building for Windows needs Windows Developer Mode on.
+For help getting started with Flutter development, view the
+[online documentation](https://docs.flutter.dev/), which offers tutorials,
+samples, guidance on mobile development, and a full API reference.
