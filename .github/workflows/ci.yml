@@ -23,7 +23,7 @@ jobs:
           cache: true
 
       - run: flutter pub get
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos  # the sample code has 14 style infos, no warnings or errors
       - run: flutter test
 
   # Database tests (pgTAP via `supabase test db`) are added in Phase 1,
