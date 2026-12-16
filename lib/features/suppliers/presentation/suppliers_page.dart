@@ -20,7 +20,7 @@ final _day = DateFormat('d MMM yyyy');
 String _key() => const Uuid().v4();
 
 /// Rebuilds the page whenever purchasing data changes.
-final _purchasingRevision = Provider<int>((ref) {
+final _purchasingRevision = Provider.autoDispose<int>((ref) {
   ref.watch(demoDataProvider);
   return ref.watch(dataRevisionProvider);
 });

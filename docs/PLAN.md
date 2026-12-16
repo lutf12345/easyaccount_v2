@@ -163,6 +163,8 @@ Dates: timestamps are stored as `timestamptz` (UTC). Each business has a `timezo
 
 ### 4.1 Tenancy and auth
 - `profiles` (id = `auth.users.id`, full_name, phone)
+- `platform_admins` (user_id): runs the app itself. Approves new users and registers their shops; gets no access to any shop's records.
+- `shop_registrations` (user_id, email, owner_name, phone, shop_name, registration_no, address, status `pending` | `approved` | `rejected` | `suspended`, reason, business_id): approval creates the shop and makes the applicant its owner. `suspended_shops` blocks every member of a suspended shop.
 - `businesses` (name, registration_no, address, currency `MYR`, timezone, sst_registration_no)
 - `business_settings` (business_id PK, tax config, rounding, refund stock policy, default accounts per payment method, low-stock defaults, financial year start)
 - `branches` (name, address, is_default). MVP uses one default branch; columns exist so multi-branch needs no migration later.
@@ -503,7 +505,7 @@ Each phase ends with a working, tested slice: UI, RPC, RLS, validation, tests, a
 **Done when:** app runs on Android and Windows against local Supabase; CI green.
 
 ### Phase 1: Foundation
-- Auth: sign up (creates business + owner), sign in, sign out, password reset, invite staff by email, accept invite.
+- Auth: sign up (asks for a shop; the app admin approves it, which creates business + owner), sign in, sign out, password reset, invite staff by email, accept invite.
 - `businesses`, `business_members`, roles, permissions, `has_permission()`, RLS template applied to every table.
 - Ledger core: `accounts` seeded from section 5, `journal_entries`, lines, balance and immutability triggers, `post_journal()` internal helper, `accounting_periods`.
 - Audit log trigger.

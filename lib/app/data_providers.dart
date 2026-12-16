@@ -4,6 +4,7 @@ import '../core/audit/audit_log.dart';
 import '../core/auth/approval.dart';
 import '../core/auth/auth_providers.dart';
 import '../core/auth/permissions.dart';
+import '../core/auth/session.dart';
 import '../core/clock.dart';
 import '../core/money/money.dart';
 import '../features/accounting/application/ledger_providers.dart';
@@ -35,32 +36,54 @@ class DataRevision extends Notifier<int> {
 
 final dataRevisionProvider = NotifierProvider<DataRevision, int>(DataRevision.new);
 
-final salesRepositoryProvider =
-    Provider<InMemorySalesRepository>((ref) => InMemorySalesRepository());
+// Each shop has its own records. The `_...Of` families keep one store per
+// shop; the public providers pick the signed-in user's shop. Those, and the
+// lists built on them, are autoDispose so that nothing from one shop is
+// still loaded when someone signs in to another.
+final _salesRepositoryOf =
+    Provider.family<InMemorySalesRepository, String>((ref, shop) => InMemorySalesRepository());
 
-final productRepositoryProvider = Provider<ProductRepository>((ref) =>
-    InMemoryProductRepository(hasSales: ref.watch(salesRepositoryProvider).hasSales));
+final salesRepositoryProvider = Provider.autoDispose<InMemorySalesRepository>(
+    (ref) => ref.watch(_salesRepositoryOf(ref.watch(currentShopIdProvider))));
 
-final expenseRepositoryProvider =
-    Provider<InMemoryExpenseRepository>((ref) => InMemoryExpenseRepository());
+final _productRepositoryOf = Provider.family<ProductRepository, String>((ref, shop) =>
+    InMemoryProductRepository(hasSales: ref.watch(_salesRepositoryOf(shop)).hasSales));
 
-final inventoryRepositoryProvider =
-    Provider<InMemoryInventoryRepository>((ref) => InMemoryInventoryRepository());
+final productRepositoryProvider = Provider.autoDispose<ProductRepository>(
+    (ref) => ref.watch(_productRepositoryOf(ref.watch(currentShopIdProvider))));
 
-final inventoryServiceProvider = Provider<InventoryService>((ref) => InventoryService(
-      ledger: ref.watch(ledgerRepositoryProvider),
-      repo: ref.watch(inventoryRepositoryProvider),
-      products: ref.watch(productRepositoryProvider),
+final _expenseRepositoryOf =
+    Provider.family<InMemoryExpenseRepository, String>((ref, shop) => InMemoryExpenseRepository());
+
+final expenseRepositoryProvider = Provider.autoDispose<InMemoryExpenseRepository>(
+    (ref) => ref.watch(_expenseRepositoryOf(ref.watch(currentShopIdProvider))));
+
+final _inventoryRepositoryOf =
+    Provider.family<InMemoryInventoryRepository, String>((ref, shop) => InMemoryInventoryRepository());
+
+final inventoryRepositoryProvider = Provider.autoDispose<InMemoryInventoryRepository>(
+    (ref) => ref.watch(_inventoryRepositoryOf(ref.watch(currentShopIdProvider))));
+
+final _inventoryServiceOf = Provider.family<InventoryService, String>((ref, shop) => InventoryService(
+      ledger: ref.watch(ledgerRepositoryOf(shop)),
+      repo: ref.watch(_inventoryRepositoryOf(shop)),
+      products: ref.watch(_productRepositoryOf(shop)),
       audit: ref.watch(auditLogProvider),
       clock: ref.watch(clockProvider),
       policy: () => ref.read(permissionPolicyProvider),
       onChanged: () => ref.read(dataRevisionProvider.notifier).bump(),
     ));
 
+final inventoryServiceProvider = Provider.autoDispose<InventoryService>(
+    (ref) => ref.watch(_inventoryServiceOf(ref.watch(currentShopIdProvider))));
+
+final _savedTaxSettings = Provider<Map<String, TaxSettings>>((ref) => {});
+
 /// SST settings (PRD 4.1). Off by default; only the owner changes them.
 class TaxSettingsController extends Notifier<TaxSettings> {
   @override
-  TaxSettings build() => TaxSettings.off;
+  TaxSettings build() =>
+      ref.read(_savedTaxSettings)[ref.watch(currentShopIdProvider)] ?? TaxSettings.off;
 
   void update(TaxSettings settings) {
     final session = ref.read(sessionProvider);
@@ -72,6 +95,7 @@ class TaxSettingsController extends Notifier<TaxSettings> {
       throw ArgumentError('Enter a tax rate between 0 and 100 percent.');
     }
     state = settings;
+    ref.read(_savedTaxSettings)[session.business.id] = settings;
     ref.read(auditLogProvider).record('settings.tax_changed',
         actorId: session.user.id, details: {'tax': settings.toString()});
   }
@@ -83,26 +107,30 @@ final taxSettingsProvider =
 /// Demo approval PINs, shown on the sign-in screen: owner 1111, manager 2222.
 const demoApprovalPins = {Role.owner: '1111', Role.manager: '2222'};
 
-final approvalServiceProvider = Provider<ApprovalService>((ref) {
+final _approvalServiceOf = Provider.family<ApprovalService, String>((ref, shop) {
   final auth = ref.watch(authRepositoryProvider);
   return ApprovalService(
     approvers: [
       if (auth.isDemo)
         for (final s in auth.demoSessions)
-          if (demoApprovalPins[s.role] case final pin?)
-            ApproverCredential.fromPin(userId: s.user.id, role: s.role, pin: pin),
+          if (s.business.id == shop)
+            if (demoApprovalPins[s.role] case final pin?)
+              ApproverCredential.fromPin(userId: s.user.id, role: s.role, pin: pin),
     ],
     policy: () => ref.read(permissionPolicyProvider),
     clock: ref.watch(clockProvider),
   );
 });
 
-SalesService _salesService(Ref ref, Clock clock) => SalesService(
-      ledger: ref.watch(ledgerRepositoryProvider),
-      sales: ref.watch(salesRepositoryProvider),
-      products: ref.watch(productRepositoryProvider),
-      inventory: ref.watch(inventoryServiceProvider),
-      approvals: ref.watch(approvalServiceProvider),
+final approvalServiceProvider = Provider.autoDispose<ApprovalService>(
+    (ref) => ref.watch(_approvalServiceOf(ref.watch(currentShopIdProvider))));
+
+SalesService _salesService(Ref ref, String shop, Clock clock) => SalesService(
+      ledger: ref.watch(ledgerRepositoryOf(shop)),
+      sales: ref.watch(_salesRepositoryOf(shop)),
+      products: ref.watch(_productRepositoryOf(shop)),
+      inventory: ref.watch(_inventoryServiceOf(shop)),
+      approvals: ref.watch(_approvalServiceOf(shop)),
       audit: ref.watch(auditLogProvider),
       clock: clock,
       taxSettings: () => ref.read(taxSettingsProvider),
@@ -110,25 +138,36 @@ SalesService _salesService(Ref ref, Clock clock) => SalesService(
       onChanged: () => ref.read(dataRevisionProvider.notifier).bump(),
     );
 
-final salesServiceProvider =
-    Provider<SalesService>((ref) => _salesService(ref, ref.watch(clockProvider)));
+final _salesServiceOf = Provider.family<SalesService, String>(
+    (ref, shop) => _salesService(ref, shop, ref.watch(clockProvider)));
 
-final expenseServiceProvider = Provider<ExpenseService>((ref) => ExpenseService(
-      ledger: ref.watch(ledgerRepositoryProvider),
-      expenses: ref.watch(expenseRepositoryProvider),
+final salesServiceProvider = Provider.autoDispose<SalesService>(
+    (ref) => ref.watch(_salesServiceOf(ref.watch(currentShopIdProvider))));
+
+final _expenseServiceOf = Provider.family<ExpenseService, String>((ref, shop) => ExpenseService(
+      ledger: ref.watch(ledgerRepositoryOf(shop)),
+      expenses: ref.watch(_expenseRepositoryOf(shop)),
       audit: ref.watch(auditLogProvider),
       clock: ref.watch(clockProvider),
       policy: () => ref.read(permissionPolicyProvider),
       onChanged: () => ref.read(dataRevisionProvider.notifier).bump(),
     ));
 
+final expenseServiceProvider = Provider.autoDispose<ExpenseService>(
+    (ref) => ref.watch(_expenseServiceOf(ref.watch(currentShopIdProvider))));
+
 /// Fills the demo business with a menu, stock and recipes, a week of
 /// sales and two expenses.
 /// Safe to call more than once: it seeds only an empty menu.
 /// Screens wait for it before loading data.
-final demoDataProvider = FutureProvider<void>((ref) async {
+final demoDataProvider = FutureProvider.autoDispose<void>(
+    (ref) => ref.watch(_demoDataOf(ref.watch(currentShopIdProvider)).future));
+
+final _demoDataOf = FutureProvider.family<void, String>((ref, shop) async {
   final auth = ref.watch(authRepositoryProvider);
-  final products = ref.watch(productRepositoryProvider);
+  final products = ref.watch(_productRepositoryOf(shop));
+  // A newly registered shop starts empty.
+  if (shop != DemoAuthRepository.demoBusiness.id) return;
   if (!auth.isDemo || (await products.categories()).isNotEmpty) return;
 
   await seedDemoMenu(products);
@@ -140,7 +179,7 @@ final demoDataProvider = FutureProvider<void>((ref) async {
   final today = dateOnly(ref.read(clockProvider)());
 
   await seedDemoInventory(
-    inventory: ref.read(inventoryServiceProvider),
+    inventory: ref.read(_inventoryServiceOf(shop)),
     menu: await products.products(),
     owner: owner,
     openingDate: today.subtract(const Duration(days: 7)),
@@ -151,10 +190,10 @@ final demoDataProvider = FutureProvider<void>((ref) async {
     today: today,
     menu: await products.products(),
     cashier: cashier,
-    serviceAt: (clock) => _salesService(ref, clock),
+    serviceAt: (clock) => _salesService(ref, shop, clock),
   );
 
-  final expenses = ref.read(expenseServiceProvider);
+  final expenses = ref.read(_expenseServiceOf(shop));
   final categories = {for (final c in await expenses.categories()) c.name: c.id};
   await expenses.submit(
     actor: owner,
@@ -185,25 +224,31 @@ final demoDataProvider = FutureProvider<void>((ref) async {
   );
 
   await seedDemoManagement(
-    purchasing: ref.read(purchasingServiceProvider),
-    receivables: ref.read(receivablesServiceProvider),
-    inventory: ref.read(inventoryServiceProvider),
+    purchasing: ref.read(_purchasingServiceOf(shop)),
+    receivables: ref.read(_receivablesServiceOf(shop)),
+    inventory: ref.read(_inventoryServiceOf(shop)),
     owner: owner,
     manager: manager,
     today: today,
   );
 });
 
-final purchasingServiceProvider = Provider<PurchasingService>((ref) => PurchasingService(
-      ledger: ref.watch(ledgerRepositoryProvider),
-      inventory: ref.watch(inventoryServiceProvider),
+final _purchasingServiceOf = Provider.family<PurchasingService, String>((ref, shop) => PurchasingService(
+      ledger: ref.watch(ledgerRepositoryOf(shop)),
+      inventory: ref.watch(_inventoryServiceOf(shop)),
       policy: () => ref.read(permissionPolicyProvider),
       clock: ref.watch(clockProvider),
       onChanged: () => ref.read(dataRevisionProvider.notifier).bump(),
     ));
 
-final receivablesServiceProvider = Provider<ReceivablesService>((ref) => ReceivablesService(
-      ledger: ref.watch(ledgerRepositoryProvider),
+final purchasingServiceProvider = Provider.autoDispose<PurchasingService>(
+    (ref) => ref.watch(_purchasingServiceOf(ref.watch(currentShopIdProvider))));
+
+final receivablesServiceProvider = Provider.autoDispose<ReceivablesService>(
+    (ref) => ref.watch(_receivablesServiceOf(ref.watch(currentShopIdProvider))));
+
+final _receivablesServiceOf = Provider.family<ReceivablesService, String>((ref, shop) => ReceivablesService(
+      ledger: ref.watch(ledgerRepositoryOf(shop)),
       policy: () => ref.read(permissionPolicyProvider),
       taxSettings: () => ref.read(taxSettingsProvider),
       onChanged: () => ref.read(dataRevisionProvider.notifier).bump(),

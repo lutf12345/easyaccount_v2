@@ -13,7 +13,7 @@ import 'sale_detail_page.dart';
 
 typedef _HistoryQuery = ({HistoryRange range, String query});
 
-final _historyProvider = FutureProvider.family<List<Sale>, _HistoryQuery>((ref, q) async {
+final _historyProvider = FutureProvider.autoDispose.family<List<Sale>, _HistoryQuery>((ref, q) async {
   ref.watch(dataRevisionProvider);
   await ref.watch(demoDataProvider.future);
   final session = ref.watch(sessionProvider);

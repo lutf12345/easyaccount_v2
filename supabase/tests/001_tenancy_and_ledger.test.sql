@@ -6,15 +6,17 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(24);
+select plan(27);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: two businesses, each with an owner; business A has a cashier.
 -- ---------------------------------------------------------------------------
-insert into auth.users (id, email, aud, role) values
-  ('11111111-1111-4111-8111-111111111111', 'owner.a@eazyaccounting.test',   'authenticated', 'authenticated'),
-  ('22222222-2222-4222-8222-222222222222', 'owner.b@eazyaccounting.test',   'authenticated', 'authenticated'),
-  ('33333333-3333-4333-8333-333333333333', 'cashier.a@eazyaccounting.test', 'authenticated', 'authenticated');
+insert into auth.users (id, email, aud, role, email_confirmed_at) values
+  ('99999999-9999-4999-8999-999999999999', 'admin@eazyaccounting.test',     'authenticated', 'authenticated', now()),
+  ('11111111-1111-4111-8111-111111111111', 'owner.a@eazyaccounting.test',   'authenticated', 'authenticated', now()),
+  ('22222222-2222-4222-8222-222222222222', 'owner.b@eazyaccounting.test',   'authenticated', 'authenticated', now()),
+  ('33333333-3333-4333-8333-333333333333', 'cashier.a@eazyaccounting.test', 'authenticated', 'authenticated', now());
+insert into public.platform_admins (user_id) values ('99999999-9999-4999-8999-999999999999');
 
 create function pg_temp.act_as(p_user uuid, p_email text) returns void language sql as $$
   select set_config('role', 'authenticated', true),
@@ -23,12 +25,23 @@ create function pg_temp.act_as(p_user uuid, p_email text) returns void language 
 $$;
 
 select pg_temp.act_as('11111111-1111-4111-8111-111111111111', 'owner.a@eazyaccounting.test');
-create temp table ids as select public.create_business('Burger A', 'Owner A') as business_a;
-grant select on ids to authenticated;
+create temp table req_a as select public.request_shop('Owner A', '012-345 6789', 'Burger A') as id;
+grant select on req_a to authenticated;
 
 select pg_temp.act_as('22222222-2222-4222-8222-222222222222', 'owner.b@eazyaccounting.test');
-create temp table ids_b as select public.create_business('Burger B', 'Owner B') as business_b;
-grant select on ids_b to authenticated;
+create temp table req_b as select public.request_shop('Owner B', '012-345 6780', 'Burger B') as id;
+grant select on req_b to authenticated;
+
+-- Owner B cannot approve a shop, and nothing opens before approval.
+select throws_ok('select public.approve_shop((select id from req_b))', '42501', null,
+                 'an applicant cannot approve their own shop');
+select is((select count(*)::int from public.businesses), 0, 'no shop before approval');
+
+select pg_temp.act_as('99999999-9999-4999-8999-999999999999', 'admin@eazyaccounting.test');
+create temp table ids as select public.approve_shop((select id from req_a)) as business_a;
+create temp table ids_b as select public.approve_shop((select id from req_b)) as business_b;
+grant select on ids, ids_b to authenticated;
+select is((select count(*)::int from public.businesses), 0, 'the admin sees no shop records');
 
 -- Owner A invites the cashier; the cashier accepts.
 select pg_temp.act_as('11111111-1111-4111-8111-111111111111', 'owner.a@eazyaccounting.test');

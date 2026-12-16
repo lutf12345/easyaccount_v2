@@ -15,7 +15,7 @@ import '../domain/expense.dart';
 typedef _ExpenseQuery = ({ExpenseStatus? status, String query});
 
 final _expensesProvider =
-    FutureProvider.family<List<Expense>, _ExpenseQuery>((ref, q) async {
+    FutureProvider.autoDispose.family<List<Expense>, _ExpenseQuery>((ref, q) async {
   ref.watch(dataRevisionProvider);
   await ref.watch(demoDataProvider.future);
   return ref.watch(expenseServiceProvider).list(status: q.status, query: q.query);

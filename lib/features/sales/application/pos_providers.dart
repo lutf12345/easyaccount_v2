@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/data_providers.dart';
+import '../../../core/auth/auth_providers.dart';
 import '../../../core/clock.dart';
 import '../../products/domain/product.dart';
 import '../domain/sale.dart';
@@ -33,7 +34,7 @@ class Menu {
   }
 }
 
-final menuProvider = FutureProvider<Menu>((ref) async {
+final menuProvider = FutureProvider.autoDispose<Menu>((ref) async {
   ref.watch(dataRevisionProvider);
   await ref.watch(demoDataProvider.future);
   final repo = ref.watch(productRepositoryProvider);
@@ -63,7 +64,10 @@ class Cart {
 
 class CartController extends Notifier<Cart> {
   @override
-  Cart build() => const Cart();
+  Cart build() {
+    ref.watch(currentShopIdProvider); // a cart never moves to another shop
+    return const Cart();
+  }
 
   void add(Product product, ProductCategory category) {
     final lines = [...state.lines];
@@ -146,7 +150,7 @@ CartTotals totalsFor(Cart cart, TaxSettings tax,
 /// One sale with its refunds, kept fresh after voids and refunds.
 typedef SaleDetail = ({Sale sale, List<Refund> refunds});
 
-final saleDetailProvider = FutureProvider.family<SaleDetail, String>((ref, id) async {
+final saleDetailProvider = FutureProvider.autoDispose.family<SaleDetail, String>((ref, id) async {
   ref.watch(dataRevisionProvider);
   final service = ref.watch(salesServiceProvider);
   final sale = await ref.watch(salesRepositoryProvider).byId(id);
