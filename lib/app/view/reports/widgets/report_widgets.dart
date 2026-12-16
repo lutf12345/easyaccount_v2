@@ -9,6 +9,7 @@ import '../../../utils/money.dart';
 import '../../../utils/responsive.dart';
 import '../../widgets/app_date_picker.dart';
 import '../../widgets/form_fields.dart';
+import '../../widgets/app_select.dart';
 
 /// A debit-positive balance as `1,250.00 Dr` / `300.00 Cr`, or `0.00`.
 String formatBalance(BuildContext context, int balance) {
@@ -249,25 +250,16 @@ class FiscalPeriodSelector extends StatelessWidget {
     final dropdown = LabeledField(
       l10n.fiscalYearLabel,
       marginBottom: 0,
-      child: DropdownButtonFormField<int>(
-        // initialValue is read once; the key rebuilds it when the year changes.
-        key: ValueKey(year.start),
-        initialValue: index < 0 ? null : index,
-        isExpanded: true,
-        style: appFieldTextStyle(context),
-        decoration: appInputDecoration(),
-        items: [
-          for (final (i, y) in years.indexed)
-            DropdownMenuItem(
-              value: i,
-              child: Text(
-                [l10n.fiscalYearRange(y.start, y.end), if (y.isClosed) l10n.closedTag].join(' · '),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-        ],
+      // Indexed: years are matched by position, not by model equality.
+      child: AppSelect<int>(
+        value: index < 0 ? null : index,
+        options: [for (var i = 0; i < years.length; i++) i],
+        labelOf: (i) => [
+          l10n.fiscalYearRange(years[i].start, years[i].end),
+          if (years[i].isClosed) l10n.closedTag,
+        ].join(' · '),
         onChanged: (i) {
-          if (i != null && i != index) onYear(years[i]);
+          if (i != index) onYear(years[i]);
         },
       ),
     );

@@ -15,6 +15,7 @@ import 'package:upsi_accounting/app/viewmodel/company/company_view_model.dart';
 
 import '../viewmodel/admin_view_models_test.dart' show FakeAdminRepository;
 import '../viewmodel/auth_and_company_view_model_test.dart' show FakeAuthRepository, FakeCompanyRepository;
+import 'package:upsi_accounting/app/view/widgets/app_menu.dart';
 
 Future<void> _pump(WidgetTester tester, Widget home, {FakeAdminRepository? admin}) async {
   tester.view
@@ -134,7 +135,7 @@ void main() {
     await _tap(tester, find.text('Active (3)'));
     expect(find.text('admin@sys.my (you)'), findsOneWidget);
     // Siti and Ali have menus; the admin's own row has none.
-    final menus = find.byWidgetPredicate((w) => w is PopupMenuButton);
+    final menus = find.byWidgetPredicate((w) => w is AppMenu);
     expect(menus, findsNWidgets(2));
     await _tap(tester, menus.last);
     await _tap(tester, find.text('Disable'));

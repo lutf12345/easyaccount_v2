@@ -25,7 +25,7 @@ InputDecoration appInputDecoration({
     );
 
 /// Text style for dropdown values, matching `CustomTextFormField`'s input
-/// text. Without it [DropdownButtonFormField] falls back to `titleMedium`,
+/// text. Used by `AppSelect`; Material inputs fall back to `titleMedium`,
 /// which renders much larger than the text fields beside it.
 TextStyle? appFieldTextStyle(BuildContext context) =>
     Theme.of(context).textTheme.bodySmall?.copyWith(

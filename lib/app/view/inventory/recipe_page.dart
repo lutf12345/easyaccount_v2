@@ -15,6 +15,7 @@ import '../../viewmodel/inventory/recipe_view_model.dart';
 import '../base_stateful_page.dart';
 import '../widgets/form_fields.dart';
 import 'widgets/inventory_widgets.dart';
+import '../widgets/app_menu.dart';
 
 /// A product's ingredients per one sold, with its cost and profit at
 /// today's average prices.
@@ -117,9 +118,10 @@ class _RecipePageState extends BaseStatefulState<RecipePage> {
                 if (canEdit && vm.notAdded.isNotEmpty)
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: PopupMenuButton<InventoryItemModel>(
+                    child: AppMenu<InventoryItemModel>(
+                      alignEnd: false,
                       onSelected: vm.add,
-                      itemBuilder: (_) => [for (final i in vm.notAdded) PopupMenuItem(value: i, child: Text(i.name))],
+                      items: [for (final i in vm.notAdded) AppMenuItem(i, i.name)],
                       child: Padding(
                         padding: EdgeInsets.symmetric(vertical: AppSizer.sp12),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [

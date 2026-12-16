@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../l10n/l10n.dart';
@@ -11,6 +10,7 @@ import '../../viewmodel/auth/auth_view_model.dart';
 import '../../viewmodel/company/company_view_model.dart';
 import '../base_stateful_page.dart';
 import '../widgets/role_labels.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 /// The signed-in user, their company and role, language, and log out.
 class ProfilePage extends BaseStatefulPage {
@@ -136,22 +136,25 @@ class _ProfilePageState extends BaseStatefulState<ProfilePage> {
                                   fontWeight: FontWeight.w700,
                                 )),
                       ),
-                      RadioGroup<String>(
-                        groupValue: chosen?.languageCode ?? _systemLanguage,
-                        onChanged: (v) => localeController.value =
-                            v == null || v == _systemLanguage
-                                ? null
-                                : Locale(v),
-                        child: Column(
-                          children: [
+                      Padding(
+                        padding: EdgeInsets.all(AppSizer.sp16),
+                        child: ShadRadioGroup<String>(
+                          initialValue:
+                              chosen?.languageCode ?? _systemLanguage,
+                          spacing: AppSizer.sp16,
+                          onChanged: (v) => localeController.value =
+                              v == null || v == _systemLanguage
+                                  ? null
+                                  : Locale(v),
+                          items: [
                             for (final (value, label) in [
                               (_systemLanguage, l10n.languageSystem),
                               ('en', l10n.languageEnglish),
                               ('ms', l10n.languageMalay),
                             ])
-                              RadioListTile<String>(
+                              ShadRadio<String>(
                                 value: value,
-                                title: Text(
+                                label: Text(
                                   label,
                                   style: theme.textTheme.bodyMedium?.copyWith(
                                     color: CustomColors.textDefault,
@@ -159,7 +162,6 @@ class _ProfilePageState extends BaseStatefulState<ProfilePage> {
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                activeColor: CustomColors.actionPrimaryDefault,
                               ),
                           ],
                         ),

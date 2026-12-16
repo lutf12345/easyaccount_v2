@@ -17,6 +17,7 @@ import '../widgets/form_fields.dart';
 import '../widgets/money_field.dart';
 import '../widgets/app_choice_chip.dart';
 import '../widgets/alert_dialog.dart';
+import '../widgets/app_menu.dart';
 
 /// The order and its payment: change quantities, discount, pay with one
 /// method or split, cash given and change. Completing records the sale,
@@ -224,15 +225,14 @@ class _CheckoutPageState extends BaseStatefulState<CheckoutPage> {
                 if (unused.isNotEmpty)
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: PopupMenuButton<PaymentMethodModel>(
+                    child: AppMenu<PaymentMethodModel>(
                       enabled: !busy,
+                      alignEnd: false,
                       onSelected: (m) {
                         vm.addPayment(m);
                         setState(() => _paymentsVersion++);
                       },
-                      itemBuilder: (_) => [
-                        for (final m in unused) PopupMenuItem(value: m, child: Text(m.kind.label(context))),
-                      ],
+                      items: [for (final m in unused) AppMenuItem(m, m.kind.label(context))],
                       child: Padding(
                         padding: EdgeInsets.symmetric(vertical: AppSizer.sp8),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [

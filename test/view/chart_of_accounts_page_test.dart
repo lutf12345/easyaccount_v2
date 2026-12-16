@@ -15,6 +15,7 @@ import 'package:upsi_accounting/app/viewmodel/company/company_view_model.dart';
 import '../helpers/finders.dart';
 import '../viewmodel/auth_and_company_view_model_test.dart' show FakeAuthRepository, FakeCompanyRepository;
 import '../viewmodel/chart_of_accounts_view_model_test.dart' show FakeAccountRepository;
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -67,7 +68,7 @@ void main() {
   testWidgets('show inactive reveals deactivated accounts', (tester) async {
     await _pump(tester, home: const ChartOfAccountsPage());
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(ShadSwitch));
     await tester.pumpAndSettle();
 
     expect(find.text('Rent Expense'), findsOneWidget);

@@ -92,6 +92,8 @@
   "normalBalanceHint": "Baki normal: {side}",
   "inactiveLabel": "Tidak aktif",
   "showInactiveLabel": "Tunjuk tidak aktif",
+  "noResults": "Tiada padanan.",
+  "searchHint": "Cari",
   "searchAccountsHint": "Cari kod atau nama",
   "accountCodeLabel": "Kod",
   "accountNameLabel": "Nama akaun",

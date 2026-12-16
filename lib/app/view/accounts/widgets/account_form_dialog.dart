@@ -12,6 +12,8 @@ import '../../widgets/form_fields.dart';
 import 'account_labels.dart';
 import 'account_template_picker.dart';
 import '../../widgets/alert_dialog.dart';
+import '../../widgets/app_select.dart';
+import '../../widgets/app_toggles.dart';
 
 /// Create or edit an account. Saves through [ChartOfAccountsViewModel] and
 /// stays open on failure so the input isn't lost. Pops `true` when saved.
@@ -78,7 +80,8 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
     if (_isEdit) return;
     final current = _code.text.trim();
     if (current.isNotEmpty && current != _suggestedCode) return;
-    final code = context.read<ChartOfAccountsViewModel>().state.suggestCode(_subtype);
+    final code =
+        context.read<ChartOfAccountsViewModel>().state.suggestCode(_subtype);
     if (code == null) return;
     _suggestedCode = code;
     _code.text = code;
@@ -109,7 +112,9 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
   /// Sole-proprietor groups, plus the account's own group if it uses another.
   List<AccountSubtype> get _subtypeOptions => [
         for (final s in AccountSubtype.values)
-          if ((!s.isCompanyOnly && s != AccountSubtype.incomeSummary) || s == _subtype) s,
+          if ((!s.isCompanyOnly && s != AccountSubtype.incomeSummary) ||
+              s == _subtype)
+            s,
       ];
 
   @override
@@ -157,9 +162,13 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
     final isSaving = context
         .select<ChartOfAccountsViewModel, bool>((vm) => vm.state.isSaving);
     final type = _subtype.type;
-    final normalSide = _isContra ? type.normalBalance.opposite : type.normalBalance;
+    final normalSide =
+        _isContra ? type.normalBalance.opposite : type.normalBalance;
     final locked = isSaving || _isSystem;
-    final secondary = Theme.of(context).textTheme.labelMedium?.copyWith(color: CustomColors.textSecondary);
+    final secondary = Theme.of(context)
+        .textTheme
+        .labelMedium
+        ?.copyWith(color: CustomColors.textSecondary);
     final gap = SizedBox(height: AppSizer.sp16);
     final error = _error;
 
@@ -184,7 +193,8 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                   color: CustomColors.surfaceWarningSubdued,
                   borderRadius: BorderRadius.circular(AppSizer.sp8),
                 ),
-                child: Text(l10n.systemAccountNotice, style: Theme.of(context).textTheme.labelMedium),
+                child: Text(l10n.systemAccountNotice,
+                    style: Theme.of(context).textTheme.labelMedium),
               ),
               gap,
             ],
@@ -199,24 +209,17 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
             LabeledField(
               l10n.accountGroupLabel,
               isRequired: true,
-              child: DropdownButtonFormField<AccountSubtype>(
-                key: ValueKey(_subtype),
-                initialValue: _subtype,
-                isExpanded: true,
-                decoration: appInputDecoration(),
-                style: appFieldTextStyle(context),
-                items: [
-                  for (final s in _subtypeOptions)
-                    DropdownMenuItem(
-                      value: s,
-                      child: Text('${s.type.label(context)} · ${s.label(context)}', overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: locked ? null : (s) => s == null ? null : _setSubtype(s),
+              child: AppSelect<AccountSubtype>(
+                value: _subtype,
+                options: _subtypeOptions,
+                labelOf: (s) =>
+                    '${s.type.label(context)} · ${s.label(context)}',
+                onChanged: locked ? null : _setSubtype,
               ),
             ),
             Padding(
-              padding: EdgeInsets.only(top: AppSizer.sp4, bottom: AppSizer.sp12, left: AppSizer.sp4),
+              padding: EdgeInsets.only(
+                  top: AppSizer.sp4, bottom: AppSizer.sp12, left: AppSizer.sp4),
               child: Text(_subtype.section(context), style: secondary),
             ),
             CustomTextFormField(
@@ -253,31 +256,23 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
               maxLength: 500,
               marginBottom: 0,
             ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
+            AppSwitchTile(
               value: _isContra,
-              activeThumbColor: CustomColors.actionPrimaryDefault,
-              title: Text(l10n.contraAccountLabel),
-              subtitle:
-                  Text(l10n.normalBalanceHint(normalSide.label(context))),
-              onChanged:
-                  locked ? null : (v) => setState(() => _isContra = v),
+              title: l10n.contraAccountLabel,
+              subtitle: l10n.normalBalanceHint(normalSide.label(context)),
+              onChanged: locked ? null : (v) => setState(() => _isContra = v),
             ),
             if (_subtype == AccountSubtype.currentAsset)
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              AppSwitchTile(
                 value: _isCash,
-                activeThumbColor: CustomColors.actionPrimaryDefault,
-                title: Text(l10n.isCashLabel),
-                subtitle: Text(l10n.isCashHint),
+                title: l10n.isCashLabel,
+                subtitle: l10n.isCashHint,
                 onChanged: locked ? null : (v) => setState(() => _isCash = v),
               ),
             if (_isEdit && !_isSystem)
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
+              AppSwitchTile(
                 value: _isActive,
-                activeThumbColor: CustomColors.actionPrimaryDefault,
-                title: Text(l10n.activeLabel),
+                title: l10n.activeLabel,
                 onChanged:
                     isSaving ? null : (v) => setState(() => _isActive = v),
               ),

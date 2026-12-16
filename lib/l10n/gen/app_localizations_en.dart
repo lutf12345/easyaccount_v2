@@ -270,6 +270,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showInactiveLabel => 'Show inactive';
 
   @override
+  String get noResults => 'No matches.';
+
+  @override
+  String get searchHint => 'Search';
+
+  @override
   String get searchAccountsHint => 'Search code or name';
 
   @override

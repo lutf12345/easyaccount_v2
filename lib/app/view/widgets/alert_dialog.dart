@@ -3,6 +3,7 @@ import 'package:flutter_screenutil_plus/flutter_screenutil_plus.dart';
 import 'package:upsi_accounting/app/utils/constant.dart';
 import 'package:upsi_accounting/app/view/widgets/expanded_button.dart';
 import 'package:upsi_accounting/l10n/l10n.dart';
+import 'app_toggles.dart';
 
 /// The one alert used for every dialog in the app.
 ///
@@ -230,19 +231,12 @@ class _AppAlertDialogState extends State<AppAlertDialog> {
         Text(widget.description2!, textAlign: widget.descriptionAlignment),
       if (widget.content != null) widget.content!,
       if (widget.checkboxLabel != null)
-        CheckboxListTile(
+        AppCheckboxTile(
           value: _checked,
-          onChanged: widget.isLoading
-              ? null
-              : (v) => setState(() => _checked = v ?? false),
-          title: Text(
-            widget.checkboxLabel!,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: CustomColors.textDefault),
-          ),
-          controlAffinity: ListTileControlAffinity.leading,
-          contentPadding: EdgeInsets.zero,
-          dense: true,
+          onChanged:
+              widget.isLoading ? null : (v) => setState(() => _checked = v),
+          title: widget.checkboxLabel!,
+          titleStyle: theme.textTheme.bodySmall,
         ),
     ];
     if (children.isEmpty) return const SizedBox.shrink();

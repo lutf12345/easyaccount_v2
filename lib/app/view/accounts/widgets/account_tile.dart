@@ -5,6 +5,7 @@ import '../../../model/account/account_model.dart';
 import '../../../utils/app_sizer.dart';
 import '../../../utils/constant.dart';
 import 'account_labels.dart';
+import '../../widgets/app_menu.dart';
 
 enum AccountAction { edit, toggleActive, delete }
 
@@ -107,20 +108,16 @@ class AccountTile extends StatelessWidget {
               style: textTheme.labelMedium?.copyWith(color: CustomColors.textSecondary),
             ),
             if (onAction != null)
-              PopupMenuButton<AccountAction>(
-                icon: const Icon(Icons.more_vert, color: CustomColors.iconDefault),
+              AppMenu<AccountAction>(
                 onSelected: onAction,
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: AccountAction.edit, child: Text(l10n.actionEdit)),
+                items: [
+                  AppMenuItem(AccountAction.edit, l10n.actionEdit),
                   if (!account.isSystem) ...[
-                    PopupMenuItem(
-                      value: AccountAction.toggleActive,
-                      child: Text(account.isActive ? l10n.actionDeactivate : l10n.actionActivate),
+                    AppMenuItem(
+                      AccountAction.toggleActive,
+                      account.isActive ? l10n.actionDeactivate : l10n.actionActivate,
                     ),
-                    PopupMenuItem(
-                      value: AccountAction.delete,
-                      child: Text(l10n.actionDelete, style: const TextStyle(color: CustomColors.textCritcal)),
-                    ),
+                    AppMenuItem(AccountAction.delete, l10n.actionDelete, destructive: true),
                   ],
                 ],
               )

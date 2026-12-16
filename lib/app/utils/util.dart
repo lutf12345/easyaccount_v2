@@ -62,7 +62,7 @@ class WidgetUtil {
   static Future<bool?> showRoundedBottomSheet2(
     BuildContext context, {
     bool isDismissible = true,
-    required Function(void) onCloseFunction,
+    required VoidCallback onCloseFunction,
     required Widget Function(BuildContext) builder,
     double? heightFactor,
     bool fractionallySizedBox = true,
@@ -95,9 +95,7 @@ class WidgetUtil {
                 : builder.call(context),
           ),
         ),
-      ).whenComplete(() {
-        onCloseFunction.call(context);
-      });
+      ).whenComplete(onCloseFunction);
 
   static Future<bool?> showUndismissableRoundedBottomSheet(
     BuildContext context, {
@@ -178,7 +176,7 @@ class WidgetUtil {
     );
 
     try {
-      await ScaffoldMessenger.of(context).showSnackBar(snackBar);
+      ScaffoldMessenger.of(context).showSnackBar(snackBar);
     } catch (e) {
       Logger('$WidgetUtil').info('Failed to show Snackbar: $e');
     }
@@ -448,7 +446,7 @@ extension DateTimeParsing on DateTime {
 
 extension StringDateTimeParsing on String {
   String toUtcString() {
-    if (this.endsWith('Z') || this.endsWith('z')) {
+    if (endsWith('Z') || endsWith('z')) {
       return this;
     }
     return '${this}z';

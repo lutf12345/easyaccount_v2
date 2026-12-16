@@ -20,6 +20,8 @@ import '../widgets/money_field.dart';
 import '../inventory/recipe_page.dart';
 import 'widgets/sales_labels.dart';
 import '../widgets/alert_dialog.dart';
+import '../widgets/app_select.dart';
+import '../widgets/app_toggles.dart';
 
 /// The menu: products by category with their prices. Switching a product off
 /// hides it from Sell but keeps its sales history.
@@ -136,36 +138,27 @@ class _MenuPageState extends BaseStatefulState<MenuPage> {
                   LabeledField(
                     l10n.categoryLabel,
                     isRequired: true,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: category,
-                      isExpanded: true,
-                      style: appFieldTextStyle(context),
-                      decoration: appInputDecoration(),
-                      items: [
-                        for (final c in categories)
-                          DropdownMenuItem(
-                              value: c.id, child: Text(c.label(context))),
-                      ],
-                      onChanged: (v) =>
-                          setLocal(() => category = v ?? category),
+                    child: AppSelect<String>(
+                      value: category,
+                      options: [for (final c in categories) c.id],
+                      labelOf: (id) => categories
+                          .firstWhere((c) => c.id == id)
+                          .label(context),
+                      onChanged: (v) => setLocal(() => category = v),
                     ),
                   ),
                   if (existing != null)
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
+                    AppSwitchTile(
                       value: isActive,
-                      activeThumbColor: CustomColors.actionPrimaryDefault,
-                      title: Text(
-                        l10n.activeLabel,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.copyWith(
-                              fontSize: AppSizer.sp16,
-                              fontWeight: FontWeight.w700,
-                              color: CustomColors.textDefault,
-                            ),
-                      ),
+                      title: l10n.activeLabel,
+                      titleStyle: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.copyWith(
+                            fontSize: AppSizer.sp16,
+                            fontWeight: FontWeight.w700,
+                            color: CustomColors.textDefault,
+                          ),
                       onChanged: (v) => setLocal(() => isActive = v),
                     ),
                 ],

@@ -115,6 +115,8 @@
   "@normalBalanceHint": { "placeholders": { "side": { "type": "String", "example": "Debit" } } },
   "inactiveLabel": "Inactive",
   "showInactiveLabel": "Show inactive",
+  "noResults": "No matches.",
+  "searchHint": "Search",
   "searchAccountsHint": "Search code or name",
   "accountCodeLabel": "Code",
   "accountNameLabel": "Account name",

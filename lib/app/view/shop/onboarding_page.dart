@@ -16,6 +16,7 @@ import '../reports/widgets/report_widgets.dart';
 import '../widgets/form_fields.dart';
 import '../widgets/money_field.dart';
 import 'widgets/shop_labels.dart';
+import '../widgets/app_toggles.dart';
 
 /// Shop setup after creating the company, one plain question per step:
 /// how customers pay, money on hand, things owned, debts. Finishing posts
@@ -142,13 +143,12 @@ class _OnboardingViewState extends BaseStatefulState<OnboardingView> {
   Widget _payments(OnboardingViewModel vm) => Column(
         children: [
           for (final kind in PaymentKind.values)
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
+            AppCheckboxTile(
               value: vm.state.paymentKinds.contains(kind),
+              // Cash is always on: the drawer is where change comes from.
               onChanged: kind == PaymentKind.cash ? null : (_) => vm.togglePayment(kind),
-              secondary: Icon(kind.icon, color: CustomColors.iconPrimary),
-              title: Text(kind.label(context)),
-              activeColor: CustomColors.actionPrimaryDefault,
+              leading: Icon(kind.icon, color: CustomColors.iconPrimary),
+              title: kind.label(context),
             ),
         ],
       );

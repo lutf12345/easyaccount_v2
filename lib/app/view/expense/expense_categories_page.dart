@@ -17,6 +17,9 @@ import '../widgets/form_fields.dart';
 import '../widgets/with_controllers.dart';
 import 'widgets/expense_labels.dart';
 import '../widgets/alert_dialog.dart';
+import '../../model/account/account_model.dart';
+import '../widgets/app_select.dart';
+import '../widgets/app_toggles.dart';
 
 /// The shop's expense categories and the account each is recorded in.
 class ExpenseCategoriesPage extends BaseStatefulPage {
@@ -119,25 +122,17 @@ class _ExpenseCategoriesPageState extends BaseStatefulState<ExpenseCategoriesPag
                   LabeledField(
                     l10n.categoryAccountLabel,
                     isRequired: true,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: accounts.any((a) => a.id == accountId) ? accountId : null,
-                      isExpanded: true,
-                      style: appFieldTextStyle(context),
-                      decoration: appInputDecoration(),
-                      items: [
-                        for (final a in accounts)
-                          DropdownMenuItem(
-                              value: a.id, child: Text('${a.code}  ${a.name}', overflow: TextOverflow.ellipsis)),
-                      ],
-                      onChanged: (v) => setLocal(() => accountId = v ?? accountId),
+                    child: AppSelect<AccountModel>(
+                      value: accounts.where((a) => a.id == accountId).firstOrNull,
+                      options: accounts,
+                      labelOf: (a) => '${a.code}  ${a.name}',
+                      onChanged: (a) => setLocal(() => accountId = a.id),
                     ),
                   ),
                   if (existing != null)
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
+                    AppSwitchTile(
+                      title: l10n.activeLabel,
                       value: isActive,
-                      activeThumbColor: CustomColors.actionPrimaryDefault,
-                      title: Text(l10n.activeLabel),
                       onChanged: (v) => setLocal(() => isActive = v),
                     ),
                 ],

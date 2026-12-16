@@ -18,6 +18,7 @@ import '../widgets/form_fields.dart';
 import '../widgets/money_field.dart';
 import 'widgets/inventory_widgets.dart';
 import '../widgets/app_choice_chip.dart';
+import '../widgets/app_menu.dart';
 
 /// Buy stock: pick items, enter how much and what each cost, paid now or
 /// owed to the supplier. Pops `true` once saved.
@@ -149,12 +150,11 @@ class _BuyStockPageState extends BaseStatefulState<BuyStockPage> {
                     if (state.notAdded.isNotEmpty)
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: PopupMenuButton<InventoryItemModel>(
+                        child: AppMenu<InventoryItemModel>(
                           enabled: !busy,
+                          alignEnd: false,
                           onSelected: vm.addItem,
-                          itemBuilder: (_) => [
-                            for (final item in state.notAdded) PopupMenuItem(value: item, child: Text(item.name)),
-                          ],
+                          items: [for (final item in state.notAdded) AppMenuItem(item, item.name)],
                           child: Padding(
                             padding: EdgeInsets.symmetric(vertical: AppSizer.sp12),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [

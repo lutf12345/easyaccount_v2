@@ -22,6 +22,9 @@ import 'stock_count_page.dart';
 import 'widgets/inventory_widgets.dart';
 import '../widgets/app_choice_chip.dart';
 import '../widgets/alert_dialog.dart';
+import '../widgets/app_menu.dart';
+import '../widgets/app_select.dart';
+import '../widgets/app_toggles.dart';
 
 enum _StockAction { count, addItem, paySupplier }
 
@@ -67,18 +70,17 @@ class _StockViewState extends BaseStatefulState<StockView> {
         title: Text(context.l10n.navStock),
         actions: [
           if (_canEdit)
-            PopupMenuButton<_StockAction>(
+            AppMenu<_StockAction>(
+              iconColor: CustomColors.baseSurface,
               onSelected: (a) => switch (a) {
                 _StockAction.count => _count(),
                 _StockAction.addItem => _editItem(null),
                 _StockAction.paySupplier => _paySupplier(),
               },
-              itemBuilder: (_) => [
-                PopupMenuItem(value: _StockAction.count, child: Text(context.l10n.actionStockCount)),
-                if (_can(Permission.menu))
-                  PopupMenuItem(value: _StockAction.addItem, child: Text(context.l10n.actionAddItem)),
-                if (_can(Permission.pay))
-                  PopupMenuItem(value: _StockAction.paySupplier, child: Text(context.l10n.actionPaySupplier)),
+              items: [
+                AppMenuItem(_StockAction.count, context.l10n.actionStockCount),
+                if (_can(Permission.menu)) AppMenuItem(_StockAction.addItem, context.l10n.actionAddItem),
+                if (_can(Permission.pay)) AppMenuItem(_StockAction.paySupplier, context.l10n.actionPaySupplier),
               ],
             ),
         ],
@@ -163,11 +165,8 @@ class _StockViewState extends BaseStatefulState<StockView> {
                     Row(children: [
                       const Spacer(),
                       Text(l10n.stockLowOnly, style: textTheme.labelMedium),
-                      Switch(
-                        value: state.lowOnly,
-                        activeThumbColor: CustomColors.actionPrimaryDefault,
-                        onChanged: vm.setLowOnly,
-                      ),
+                      SizedBox(width: AppSizer.sp8),
+                      AppSwitch(value: state.lowOnly, onChanged: vm.setLowOnly),
                     ]),
                     if (state.shown.isEmpty)
                       Padding(
@@ -342,24 +341,17 @@ class _StockViewState extends BaseStatefulState<StockView> {
                   LabeledField(
                     l10n.categoryAccountLabel,
                     isRequired: true,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: accounts.any((a) => a.id == accountId) ? accountId : null,
-                      isExpanded: true,
-                      style: appFieldTextStyle(context),
-                      decoration: appInputDecoration(),
-                      items: [
-                        for (final a in accounts)
-                          DropdownMenuItem(value: a.id, child: Text(a.name, overflow: TextOverflow.ellipsis)),
-                      ],
-                      onChanged: (v) => setLocal(() => accountId = v ?? accountId),
+                    child: AppSelect<String>(
+                      value: accounts.any((a) => a.id == accountId) ? accountId : null,
+                      options: [for (final a in accounts) a.id],
+                      labelOf: (id) => accounts.firstWhere((a) => a.id == id).name,
+                      onChanged: (v) => setLocal(() => accountId = v),
                     ),
                   ),
                   if (existing != null)
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
+                    AppSwitchTile(
+                      title: l10n.activeLabel,
                       value: isActive,
-                      activeThumbColor: CustomColors.actionPrimaryDefault,
-                      title: Text(l10n.activeLabel),
                       onChanged: (v) => setLocal(() => isActive = v),
                     ),
                 ],

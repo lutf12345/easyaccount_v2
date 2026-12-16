@@ -13,6 +13,7 @@ import '../../viewmodel/company/company_view_model.dart';
 import '../base_stateful_page.dart';
 import '../widgets/custom_text_form_field.dart';
 import '../widgets/form_fields.dart';
+import '../widgets/app_select.dart';
 
 /// First sign-in: create the company (the user becomes its owner).
 class CompanySetupPage extends BaseStatefulPage {
@@ -175,18 +176,13 @@ class _CompanySetupPageState extends BaseStatefulState<CompanySetupPage> {
                   l10n.fiscalYearStartLabel,
                   isRequired: true,
                   marginBottom: AppSizer.sp24,
-                  child: DropdownButtonFormField<int>(
-                    initialValue: _startMonth,
-                    decoration: appInputDecoration(),
-                    style: appFieldTextStyle(context),
-                    items: [
-                      for (var m = 1; m <= 12; m++)
-                        DropdownMenuItem(
-                          value: m,
-                          child: Text(DateFormat.MMMM(locale).format(DateTime(2000, m))),
-                        ),
-                    ],
-                    onChanged: isBusy ? null : (m) => setState(() => _startMonth = m ?? 1),
+                  child: AppSelect<int>(
+                    value: _startMonth,
+                    options: [for (var m = 1; m <= 12; m++) m],
+                    labelOf: (m) => DateFormat.MMMM(locale).format(DateTime(2000, m)),
+                    // Twelve months fit without a search box.
+                    searchThreshold: 12,
+                    onChanged: isBusy ? null : (m) => setState(() => _startMonth = m),
                   ),
                 ),
                 PrimaryButton(label: l10n.actionCreateCompany, isBusy: isBusy, onPressed: _submit),

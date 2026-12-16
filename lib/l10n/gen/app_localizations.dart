@@ -554,6 +554,18 @@ abstract class AppLocalizations {
   /// **'Show inactive'**
   String get showInactiveLabel;
 
+  /// No description provided for @noResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches.'**
+  String get noResults;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchHint;
+
   /// No description provided for @searchAccountsHint.
   ///
   /// In en, this message translates to:

@@ -17,6 +17,7 @@ import '../widgets/alert_dialog.dart';
 import '../widgets/app_choice_chip.dart';
 import '../widgets/custom_text_form_field.dart';
 import '../widgets/role_labels.dart';
+import '../widgets/app_menu.dart';
 
 enum _UserAction { approve, disable, enable, makeAdmin, removeAdmin }
 
@@ -286,18 +287,14 @@ class _UserTile extends StatelessWidget {
           : Row(mainAxisSize: MainAxisSize.min, children: [
               if (actions.first == _UserAction.approve)
                 TextButton(onPressed: () => onAction(_UserAction.approve), child: Text(l10n.actionApprove)),
-              PopupMenuButton<_UserAction>(
+              AppMenu<_UserAction>(
                 onSelected: onAction,
-                itemBuilder: (_) => [
+                items: [
                   for (final a in actions)
-                    PopupMenuItem(
-                      value: a,
-                      child: Text(
-                        actionLabel(a),
-                        style: a == _UserAction.disable || a == _UserAction.removeAdmin
-                            ? const TextStyle(color: CustomColors.textCritcal)
-                            : null,
-                      ),
+                    AppMenuItem(
+                      a,
+                      actionLabel(a),
+                      destructive: a == _UserAction.disable || a == _UserAction.removeAdmin,
                     ),
                 ],
               ),

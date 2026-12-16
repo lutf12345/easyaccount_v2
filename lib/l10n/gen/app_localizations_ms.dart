@@ -274,6 +274,12 @@ class AppLocalizationsMs extends AppLocalizations {
   String get showInactiveLabel => 'Tunjuk tidak aktif';
 
   @override
+  String get noResults => 'Tiada padanan.';
+
+  @override
+  String get searchHint => 'Cari';
+
+  @override
   String get searchAccountsHint => 'Cari kod atau nama';
 
   @override

@@ -24,6 +24,7 @@ import 'menu_page.dart';
 import 'widgets/sales_labels.dart';
 import '../widgets/app_choice_chip.dart';
 import '../widgets/alert_dialog.dart';
+import '../widgets/app_menu.dart';
 
 enum _SellAction { menu, cardPayout }
 
@@ -84,15 +85,15 @@ class _SellViewState extends BaseStatefulState<SellView> {
         title: Text(context.l10n.navSell),
         actions: [
           if (_can(Permission.menu) || _can(Permission.pay))
-            PopupMenuButton<_SellAction>(
+            AppMenu<_SellAction>(
+              iconColor: CustomColors.baseSurface,
               onSelected: (a) => switch (a) {
                 _SellAction.menu => _editMenu(),
                 _SellAction.cardPayout => _cardPayout(),
               },
-              itemBuilder: (_) => [
-                if (_can(Permission.menu)) PopupMenuItem(value: _SellAction.menu, child: Text(context.l10n.actionEditMenu)),
-                if (_can(Permission.pay))
-                  PopupMenuItem(value: _SellAction.cardPayout, child: Text(context.l10n.cardPayoutTitle)),
+              items: [
+                if (_can(Permission.menu)) AppMenuItem(_SellAction.menu, context.l10n.actionEditMenu),
+                if (_can(Permission.pay)) AppMenuItem(_SellAction.cardPayout, context.l10n.cardPayoutTitle),
               ],
             ),
         ],

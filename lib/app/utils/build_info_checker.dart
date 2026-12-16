@@ -8,9 +8,9 @@ class BuildInfoChecker {
 
   static Future<Map<String, dynamic>?> getBuildInfo() async {
     if (Platform.isAndroid) {
-      const MethodChannel _channel = MethodChannel('mxexchange/buildInfo');
+      const MethodChannel channel = MethodChannel('mxexchange/buildInfo');
       try {
-        final Map<dynamic, dynamic>? buildInfo = await _channel
+        final Map<dynamic, dynamic>? buildInfo = await channel
             .invokeMethod('getBuildInfo') as Map<dynamic, dynamic>?;
 
         if (buildInfo != null) {
@@ -47,9 +47,9 @@ class BuildInfoChecker {
   /// Get navigation mode and edge-to-edge info
   static Future<Map<String, dynamic>?> getNavigationInfo() async {
     if (Platform.isAndroid) {
-      const MethodChannel _channel = MethodChannel('mxexchange/buildInfo');
+      const MethodChannel channel = MethodChannel('mxexchange/buildInfo');
       try {
-        final Map<dynamic, dynamic>? navInfo = await _channel
+        final Map<dynamic, dynamic>? navInfo = await channel
             .invokeMethod('getNavigationInfo') as Map<dynamic, dynamic>?;
 
         if (navInfo != null) {
@@ -97,9 +97,9 @@ class BuildInfoChecker {
   /// Check if button navigation is enabled (not gesture navigation)
   static Future<bool> isButtonNavigationEnabled() async {
     if (Platform.isAndroid) {
-      const MethodChannel _channel = MethodChannel('mxexchange/buildInfo');
+      const MethodChannel channel = MethodChannel('mxexchange/buildInfo');
       try {
-        final bool? isButtonNav = await _channel
+        final bool? isButtonNav = await channel
             .invokeMethod<bool>('isButtonNavigationEnabled');
 
         return isButtonNav ?? false;

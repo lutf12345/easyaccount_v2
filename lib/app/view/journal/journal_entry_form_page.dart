@@ -19,6 +19,7 @@ import '../widgets/form_fields.dart';
 import 'widgets/entry_labels.dart';
 import 'widgets/journal_line_row.dart';
 import '../widgets/alert_dialog.dart';
+import '../widgets/app_select.dart';
 
 /// Write a new entry or edit a draft. Pops the saved entry, or null.
 class JournalEntryFormPage extends BaseStatefulPage {
@@ -175,14 +176,11 @@ class _JournalEntryFormPageState extends BaseStatefulState<JournalEntryFormPage>
     final typeField = LabeledField(
       l10n.entryTypeLabel,
       isRequired: true,
-      child: DropdownButtonFormField<EntryType>(
-        initialValue: type,
-        decoration: appInputDecoration(),
-        style: appFieldTextStyle(context),
-        items: [
-          for (final t in EntryType.userSelectable) DropdownMenuItem(value: t, child: Text(t.label(context))),
-        ],
-        onChanged: isSaving ? null : (t) => _vm.setType(t ?? EntryType.general),
+      child: AppSelect<EntryType>(
+        value: type,
+        options: EntryType.userSelectable,
+        labelOf: (t) => t.label(context),
+        onChanged: isSaving ? null : _vm.setType,
       ),
     );
     final referenceField = CustomTextFormField(

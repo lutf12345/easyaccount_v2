@@ -16,6 +16,7 @@ import 'widgets/account_form_dialog.dart';
 import 'widgets/account_labels.dart';
 import 'widgets/account_tile.dart';
 import '../widgets/alert_dialog.dart';
+import '../widgets/app_toggles.dart';
 
 class ChartOfAccountsPage extends BaseStatefulPage {
   const ChartOfAccountsPage({super.key});
@@ -169,9 +170,9 @@ class _ChartOfAccountsPageState extends BaseStatefulState<ChartOfAccountsPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(l10n.showInactiveLabel, style: Theme.of(context).textTheme.labelMedium),
-                Switch(
+                SizedBox(width: AppSizer.sp8),
+                AppSwitch(
                   value: showInactive,
-                  activeThumbColor: CustomColors.actionPrimaryDefault,
                   onChanged: context.read<ChartOfAccountsViewModel>().setShowInactive,
                 ),
               ],

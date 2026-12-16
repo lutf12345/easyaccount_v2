@@ -12,8 +12,9 @@ import '../../utils/responsive.dart';
 import '../../viewmodel/company/company_view_model.dart';
 import '../../viewmodel/shop/payment_methods_view_model.dart';
 import '../base_stateful_page.dart';
-import '../widgets/form_fields.dart';
 import 'widgets/shop_labels.dart';
+import '../widgets/app_select.dart';
+import '../widgets/app_toggles.dart';
 
 /// Payment methods: on/off, and which account each one's money lands in.
 class PaymentMethodsPage extends BaseStatefulPage {
@@ -84,9 +85,8 @@ class _PaymentMethodsPageState extends BaseStatefulState<PaymentMethodsPage> {
               if (busy)
                 SizedBox.square(dimension: AppSizer.sp20, child: const CircularProgressIndicator(strokeWidth: 2))
               else
-                Switch(
+                AppSwitch(
                   value: m.isActive,
-                  activeThumbColor: CustomColors.actionPrimaryDefault,
                   // Cash always stays on: the drawer is where change comes from.
                   onChanged: editable && m.kind != PaymentKind.cash ? (v) => vm.setActive(m, v) : null,
                 ),
@@ -98,16 +98,11 @@ class _PaymentMethodsPageState extends BaseStatefulState<PaymentMethodsPage> {
                   Text('${l10n.paymentLandsIn}: ',
                       style: textTheme.labelMedium?.copyWith(color: CustomColors.textSecondary)),
                   Expanded(
-                    child: DropdownButton<String>(
-                      isExpanded: true,
+                    child: AppSelect<String>(
                       value: state.accounts.any((a) => a.id == m.accountId) ? m.accountId : null,
-                      underline: const SizedBox.shrink(),
-                      style: appFieldTextStyle(context),
-                      items: [
-                        for (final a in state.accounts)
-                          DropdownMenuItem(value: a.id, child: Text(a.name, overflow: TextOverflow.ellipsis)),
-                      ],
-                      onChanged: editable ? (id) => id == null ? null : vm.setAccount(m, id) : null,
+                      options: [for (final a in state.accounts) a.id],
+                      labelOf: (id) => state.accounts.firstWhere((a) => a.id == id).name,
+                      onChanged: editable ? (id) => vm.setAccount(m, id) : null,
                     ),
                   ),
                 ]),

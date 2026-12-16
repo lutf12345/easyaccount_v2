@@ -17,6 +17,7 @@ import '../../viewmodel/team/members_view_model.dart';
 import '../base_stateful_page.dart';
 import '../widgets/role_labels.dart';
 import '../widgets/alert_dialog.dart';
+import '../widgets/app_menu.dart';
 
 enum _MemberAction { role, remove }
 
@@ -87,11 +88,33 @@ class _MembersPageState extends BaseStatefulState<MembersPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final r in MemberRole.assignable)
+                // Explicit styles: ListTile's defaults render oversized here.
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   selected: r == current,
-                  title: Text(r.label(context)),
-                  subtitle: Text(r.describe(context)),
+                  selectedColor: CustomColors.actionPrimaryDefault,
+                  title: Text(
+                    r.label(context),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontSize: AppSizer.sp16,
+                          fontWeight: FontWeight.w700,
+                          color: r == current
+                              ? CustomColors.actionPrimaryDefault
+                              : CustomColors.textDefault,
+                        ),
+                  ),
+                  subtitle: Text(
+                    r.describe(context),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontSize: AppSizer.sp14,
+                          fontWeight: FontWeight.w400,
+                          color: CustomColors.textSecondary,
+                        ),
+                  ),
+                  trailing: r == current
+                      ? const Icon(Icons.check,
+                          color: CustomColors.actionPrimaryDefault)
+                      : null,
                   onTap: () => Navigator.of(dialogContext).pop(r),
                 ),
             ],
@@ -238,30 +261,14 @@ class _MembersPageState extends BaseStatefulState<MembersPage> {
                                     ),
                               ),
                               trailing: canManage && m.role != MemberRole.owner
-                                  ? PopupMenuButton<_MemberAction>(
+                                  ? AppMenu<_MemberAction>(
                                       onSelected: (a) => _onAction(m, a),
-                                      itemBuilder: (_) => [
-                                        PopupMenuItem(
-                                            value: _MemberAction.role,
-                                            child: Text(
-                                              l10n.roleLabel,
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .bodyMedium
-                                                  ?.copyWith(
-                                                    color: CustomColors
-                                                        .textSecondary,
-                                                    fontSize: AppSizer.sp14,
-                                                    fontWeight: FontWeight.w400,
-                                                  ),
-                                            )),
-                                        PopupMenuItem(
-                                          value: _MemberAction.remove,
-                                          child: Text(l10n.actionRemoveMember,
-                                              style: const TextStyle(
-                                                  color: CustomColors
-                                                      .textCritcal)),
-                                        ),
+                                      items: [
+                                        AppMenuItem(
+                                            _MemberAction.role, l10n.roleLabel),
+                                        AppMenuItem(_MemberAction.remove,
+                                            l10n.actionRemoveMember,
+                                            destructive: true),
                                       ],
                                     )
                                   : null,

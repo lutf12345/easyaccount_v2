@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class CustomColors {
   static const Color bgColor = Color(0xFFF8FAFC);
   static const Color primaryBorderColor = Color(0xFFC9CCEF);
-  static const Color actionButtonBg = Color(0xFFFD9DCFD);
+  static const Color actionButtonBg = Color(0xFFD9DCFD);
   static Color containerColor = Colors.white.withAlpha((0.5 * 255).round());
   static const Color primaryColor = Color.fromRGBO(31, 41, 156, 1);
   static const Color lightPrimaryColor = Color.fromRGBO(120, 126, 195, 1);
@@ -59,7 +59,7 @@ class CustomColors {
   // Base
   static const Color basePrimary = Color(0xFF1F299C);
   static const Color baseBackground = Color(0xFFF8FAFC);
-  static const Color baseBackground2 = Color(0xFF0F4F7FB);
+  static const Color baseBackground2 = Color(0xFFF4F7FB);
   static const Color baseSurface = Color(0xFFFFFFFF);
   static const Color baseText = Color(0xFF10243D);
   static const Color baseBackgroundTwo = Color(0xFFF4F7FB);
@@ -103,7 +103,7 @@ class CustomColors {
   //new text color
   static const Color textSecondary = Color(0xFF5B6F8A);
   static const Color textBrand = Color(0xFF1B2488);
-  static const Color textCritical = Color(0xFF7201D);
+  static const Color textCritical = Color(0xFFB7201D);
   static const Color textSuccessNew = Color(0xFF217646);
 
   // Icon

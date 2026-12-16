@@ -7,6 +7,7 @@ import '../../../utils/app_sizer.dart';
 import '../../../utils/constant.dart';
 import '../../../utils/money.dart';
 import 'entry_labels.dart';
+import '../../widgets/app_menu.dart';
 
 enum EntryAction { edit, post, delete, reverse }
 
@@ -99,24 +100,19 @@ class JournalEntryCard extends StatelessWidget {
                       ),
                     )
                   else if (actions.isNotEmpty && onAction != null)
-                    PopupMenuButton<EntryAction>(
-                      icon: const Icon(Icons.more_vert, color: CustomColors.iconDefault),
+                    AppMenu<EntryAction>(
                       onSelected: onAction,
-                      itemBuilder: (_) => [
+                      items: [
                         for (final a in actions)
-                          PopupMenuItem(
-                            value: a,
-                            child: Text(
-                              switch (a) {
-                                EntryAction.edit => l10n.actionEdit,
-                                EntryAction.post => l10n.actionPost,
-                                EntryAction.delete => l10n.actionDelete,
-                                EntryAction.reverse => l10n.actionReverse,
-                              },
-                              style: a == EntryAction.delete
-                                  ? const TextStyle(color: CustomColors.textCritcal)
-                                  : null,
-                            ),
+                          AppMenuItem(
+                            a,
+                            switch (a) {
+                              EntryAction.edit => l10n.actionEdit,
+                              EntryAction.post => l10n.actionPost,
+                              EntryAction.delete => l10n.actionDelete,
+                              EntryAction.reverse => l10n.actionReverse,
+                            },
+                            destructive: a == EntryAction.delete,
                           ),
                       ],
                     )

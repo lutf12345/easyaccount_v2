@@ -16,6 +16,7 @@ import '../widgets/form_fields.dart';
 import 'trial_balance_page.dart';
 import 'widgets/report_widgets.dart';
 import '../widgets/alert_dialog.dart';
+import '../widgets/app_select.dart';
 
 /// Preview and post the year-end closing entries, then lock the year.
 class YearEndClosingPage extends BaseStatefulPage {
@@ -247,19 +248,11 @@ class _YearEndClosingPageState extends BaseStatefulState<YearEndClosingPage> {
         label,
         isRequired: true,
         marginBottom: 0,
-        child: DropdownButtonFormField<String>(
-          key: ValueKey('$label-$value-${accounts.length}'),
-          initialValue: accounts.any((a) => a.id == value) ? value : null,
-          isExpanded: true,
-          style: appFieldTextStyle(context),
-          decoration: appInputDecoration(),
-          items: [
-            for (final a in accounts)
-              DropdownMenuItem(value: a.id, child: Text('${a.code}  ${a.name}', overflow: TextOverflow.ellipsis)),
-          ],
-          onChanged: (id) {
-            if (id != null) onChanged(id);
-          },
+        child: AppSelect<AccountModel>(
+          value: accounts.where((a) => a.id == value).firstOrNull,
+          options: accounts,
+          labelOf: (a) => '${a.code}  ${a.name}',
+          onChanged: (a) => onChanged(a.id),
         ),
       );
 }

@@ -27,6 +27,11 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v4
 
+      # flutter-action unpacks the SDK with `unzip`, which windows-latest no
+      # longer ships (subosito/flutter-action#408: exit code 127).
+      - name: Install unzip
+        run: choco install unzip --no-progress -y
+
       - name: Set up Flutter (same version as .fvmrc)
         uses: subosito/flutter-action@v2
         with:
