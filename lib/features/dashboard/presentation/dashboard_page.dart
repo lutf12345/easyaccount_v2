@@ -14,6 +14,7 @@ import '../../inventory/application/inventory_providers.dart';
 import '../../inventory/presentation/inventory_page.dart';
 import '../application/dashboard_providers.dart';
 import '../domain/period_figures.dart';
+import 'dashboard_charts.dart';
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
@@ -32,6 +33,8 @@ class DashboardPage extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            const QuickActions(),
+            const SizedBox(height: 16),
             const _SectionTitle('Today'),
             TileGrid(children: _periodTiles(s.today, 'Today\'s')),
             const SizedBox(height: 12),
@@ -69,10 +72,11 @@ class DashboardPage extends ConsumerWidget {
                 caption: 'Food COGS ÷ food sales',
               ),
             ]),
+            const SizedBox(height: 12),
+            const DashboardCharts(),
             const SizedBox(height: 16),
             const Text(
-              'Money figures come from the posted ledger. Supplier payments '
-              'appear when Suppliers are built.',
+              'Money figures come from the posted ledger.',
               style: TextStyle(color: BBColors.muted),
             ),
           ],

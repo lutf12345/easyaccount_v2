@@ -13,6 +13,7 @@ import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/expenses/presentation/expenses_page.dart';
 import '../features/inventory/presentation/inventory_page.dart';
 import '../features/products/presentation/products_page.dart';
+import '../features/reports/presentation/reports_page.dart';
 import '../features/sales/presentation/sales_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import 'app_shell.dart';
@@ -30,6 +31,7 @@ final _builtPages = <String, Widget Function()>{
   '/suppliers': () => const SuppliersPage(),
   '/customers': () => const CustomersPage(),
   '/expenses': () => const ExpensesPage(),
+  '/reports': () => const ReportsPage(),
   '/settings': () => const SettingsPage(),
 };
 

@@ -466,7 +466,6 @@ Each report is a Postgres function taking `(business_id, date_from, date_to, bra
 | Expense Report | expenses | by category, by supplier, by status |
 | Inventory Report / Valuation | ingredients | qty on hand × avg cost; low stock; expiring batches |
 | Stock Movement Report | inventory_movements | by ingredient, type, date |
-| Employee Attendance | attendance, shifts | hours, late, overtime |
 | Supplier Payment Report | supplier_invoices, payments | outstanding, ageing (0–30, 31–60, 60+) |
 | General Journal | journal entries | Date, Particulars, Folio (account code), Debit (RM), Credit (RM) |
 | General Ledger | v_ledger | per account, debit left / credit right, running balance |
