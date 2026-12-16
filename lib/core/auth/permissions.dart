@@ -28,7 +28,12 @@ enum Permission {
   suppliersManage('suppliers.manage', 'Manage suppliers and purchasing'),
   customersManage('customers.manage', 'Invoice customers and record their payments'),
   settingsManage('settings.manage', 'Change business settings', ownerOnly: true),
-  usersManage('users.manage', 'Manage users and permissions', ownerOnly: true);
+  usersManage('users.manage', 'Manage users and permissions', ownerOnly: true),
+
+  /// Runs the app itself: approves new users and registers their shops. It
+  /// belongs to a person, not to a role in a shop, so no policy grants it.
+  /// In the database it is a row in `platform_admins`.
+  platformAdmin('platform.admin', 'Approve new users and register shops', ownerOnly: true);
 
   const Permission(this.code, this.description, {this.ownerOnly = false});
 
@@ -75,7 +80,7 @@ class PermissionPolicy {
   final Map<Role, Set<Permission>> _grants;
 
   Set<Permission> forRole(Role role) => role == Role.owner
-      ? Set.unmodifiable(Permission.values)
+      ? Set.unmodifiable(Permission.values.where((p) => p != Permission.platformAdmin))
       : _grants[role] ?? const {};
 
   bool allows(Role role, Permission permission) =>

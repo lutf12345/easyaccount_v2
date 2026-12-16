@@ -118,4 +118,12 @@ const appDestinations = <AppDestination>[
     phase: 1,
     requiresAnyOf: {Permission.settingsManage},
   ),
+  AppDestination(
+    path: '/admin',
+    label: 'Admin',
+    icon: Icons.admin_panel_settings_outlined,
+    selectedIcon: Icons.admin_panel_settings,
+    phase: 6,
+    requiresAnyOf: {Permission.platformAdmin},
+  ),
 ];

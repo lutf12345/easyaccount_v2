@@ -26,11 +26,15 @@ class AppSession {
     required this.user,
     required this.business,
     required this.role,
+    this.isPlatformAdmin = false,
   });
 
   final AppUser user;
   final Business business;
   final Role role;
+
+  /// May approve new users and register shops, on top of [role].
+  final bool isPlatformAdmin;
 }
 
 /// Where sessions come from. The demo implementation runs entirely on the
@@ -68,6 +72,7 @@ class DemoAuthRepository implements AuthRepository {
         AppSession(
           business: business,
           role: Role.owner,
+          isPlatformAdmin: true,
           user: const AppUser(
             id: '00000000-0000-4000-8000-0000000000a1',
             fullName: 'Aisyah Rahman',

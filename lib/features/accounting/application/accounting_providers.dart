@@ -8,21 +8,24 @@ import '../domain/statements.dart';
 import 'accounting_service.dart';
 import 'ledger_providers.dart';
 
-final accountingServiceProvider = Provider<AccountingService>((ref) => AccountingService(
-      ledger: ref.watch(ledgerRepositoryProvider),
+final _accountingServiceOf = Provider.family<AccountingService, String>((ref, shop) => AccountingService(
+      ledger: ref.watch(ledgerRepositoryOf(shop)),
       policy: () => ref.read(permissionPolicyProvider),
       clock: ref.watch(clockProvider),
       onChanged: () => ref.read(dataRevisionProvider.notifier).bump(),
     ));
 
+final accountingServiceProvider = Provider.autoDispose<AccountingService>(
+    (ref) => ref.watch(_accountingServiceOf(ref.watch(currentShopIdProvider))));
+
 /// Every posted entry and account, ready for the statements.
-final booksProvider = FutureProvider<Books>((ref) async {
+final booksProvider = FutureProvider.autoDispose<Books>((ref) async {
   ref.watch(dataRevisionProvider);
   await ref.watch(demoDataProvider.future);
   return ref.watch(accountingServiceProvider).books();
 });
 
-final lockedThroughProvider = FutureProvider<DateTime?>((ref) async {
+final lockedThroughProvider = FutureProvider.autoDispose<DateTime?>((ref) async {
   ref.watch(dataRevisionProvider);
   return ref.watch(ledgerRepositoryProvider).lockedThrough();
 });

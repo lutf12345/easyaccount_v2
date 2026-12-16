@@ -55,7 +55,10 @@ void main() {
         .map((m) => '${m[1]}:${m[2]}')
         .toSet();
     final expected =
-        Permission.values.map((p) => '${p.code}:${p.ownerOnly}').toSet();
+        Permission.values
+            .where((p) => p != Permission.platformAdmin) // a platform_admins row instead
+            .map((p) => '${p.code}:${p.ownerOnly}')
+            .toSet();
     expect(rows, expected);
   });
 

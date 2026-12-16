@@ -4,8 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final policy = PermissionPolicy.defaults();
 
-  test('owner has every permission', () {
-    expect(policy.forRole(Role.owner), Permission.values.toSet());
+  test('owner has every shop permission, but not the platform admin one', () {
+    expect(policy.forRole(Role.owner),
+        Permission.values.toSet().difference({Permission.platformAdmin}));
   });
 
   test('cashier can only record sales by default', () {

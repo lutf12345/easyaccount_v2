@@ -5,6 +5,7 @@ import '../../../app/theme.dart';
 import '../../../core/auth/auth_providers.dart';
 import '../../../core/auth/permissions.dart';
 import '../../../core/ui/state_views.dart';
+import '../../admin/presentation/shop_sign_up.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -83,7 +84,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ),
                       ),
                     ),
+                  const RegisteredShopTiles(),
                 ],
+                const RegisterShopButton(),
               ],
             ),
           ),

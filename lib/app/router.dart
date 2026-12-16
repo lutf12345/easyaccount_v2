@@ -6,6 +6,7 @@ import '../core/auth/auth_providers.dart';
 import '../core/auth/permissions.dart';
 import '../core/ui/state_views.dart';
 import '../features/accounting/presentation/accounting_page.dart';
+import '../features/admin/presentation/admin_page.dart';
 import '../features/auth/presentation/login_page.dart';
 import '../features/customers/presentation/customers_page.dart';
 import '../features/suppliers/presentation/suppliers_page.dart';
@@ -33,6 +34,7 @@ final _builtPages = <String, Widget Function()>{
   '/expenses': () => const ExpensesPage(),
   '/reports': () => const ReportsPage(),
   '/settings': () => const SettingsPage(),
+  '/admin': () => const AdminPage(),
 };
 
 /// First section the user may open, used after sign-in and when they try

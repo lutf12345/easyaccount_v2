@@ -13,9 +13,13 @@ class SessionController extends Notifier<AppSession?> {
   AppSession? build() => null;
 
   Future<void> signInAsDemo(Role role) async {
-    final session = await ref.read(authRepositoryProvider).signInAsDemo(role);
+    start(await ref.read(authRepositoryProvider).signInAsDemo(role));
+  }
+
+  /// Signs in with a session that has already been checked.
+  void start(AppSession session) {
     ref.read(auditLogProvider).record('auth.signed_in',
-        actorId: session.user.id, details: {'role': role.name});
+        actorId: session.user.id, details: {'role': session.role.name});
     state = session;
   }
 
@@ -33,11 +37,21 @@ class SessionController extends Notifier<AppSession?> {
 final sessionProvider =
     NotifierProvider<SessionController, AppSession?>(SessionController.new);
 
+/// The shop whose records are in use. Signed out in demo mode, it is the
+/// demo shop.
+final currentShopIdProvider = Provider<String>((ref) =>
+    ref.watch(sessionProvider.select((s) => s?.business.id)) ??
+    DemoAuthRepository.demoBusiness.id);
+
+final _savedPolicies = Provider<Map<String, PermissionPolicy>>((ref) => {});
+
 /// The business's permission policy. Only users with `users.manage`
 /// (the owner) may change it.
 class PermissionPolicyController extends Notifier<PermissionPolicy> {
   @override
-  PermissionPolicy build() => PermissionPolicy.defaults();
+  PermissionPolicy build() =>
+      ref.read(_savedPolicies)[ref.watch(currentShopIdProvider)] ??
+      PermissionPolicy.defaults();
 
   void setGrant(Role role, Permission permission, bool granted) {
     final session = ref.read(sessionProvider);
@@ -45,6 +59,7 @@ class PermissionPolicyController extends Notifier<PermissionPolicy> {
       throw StateError('Only the owner can change permissions.');
     }
     state = state.withGrant(role, permission, granted);
+    ref.read(_savedPolicies)[session.business.id] = state;
     ref.read(auditLogProvider).record(
       granted ? 'permission.granted' : 'permission.revoked',
       actorId: session.user.id,
@@ -61,5 +76,8 @@ final permissionPolicyProvider =
 final currentPermissionsProvider = Provider<Set<Permission>>((ref) {
   final session = ref.watch(sessionProvider);
   if (session == null) return const {};
-  return ref.watch(permissionPolicyProvider).forRole(session.role);
+  return {
+    ...ref.watch(permissionPolicyProvider).forRole(session.role),
+    if (session.isPlatformAdmin) Permission.platformAdmin,
+  };
 });

@@ -7,7 +7,7 @@ import '../../accounting/application/ledger_providers.dart';
 import '../../sales/domain/sale.dart';
 import '../domain/period_figures.dart';
 
-final dashboardSummaryProvider = FutureProvider<DashboardSummary>((ref) async {
+final dashboardSummaryProvider = FutureProvider.autoDispose<DashboardSummary>((ref) async {
   ref.watch(dataRevisionProvider);
   await ref.watch(demoDataProvider.future);
   final ledger = ref.watch(ledgerRepositoryProvider);
@@ -47,7 +47,7 @@ class SalesActivity {
   final List<({DateTime day, Money netRevenue})> trend;
 }
 
-final salesActivityProvider = FutureProvider<SalesActivity>((ref) async {
+final salesActivityProvider = FutureProvider.autoDispose<SalesActivity>((ref) async {
   ref.watch(dataRevisionProvider);
   await ref.watch(demoDataProvider.future);
   final today = dateOnly(ref.watch(clockProvider)());
